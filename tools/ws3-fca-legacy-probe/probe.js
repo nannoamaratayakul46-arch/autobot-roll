@@ -99,7 +99,7 @@ if (!fs.existsSync(packageRoot)) {
       sourceSections: [],
       sourceWindows: [],
       transportImports: [],
-      legacyProxyPatch: { loginGuard: false, loginInputAdapter: false, httpGuard: false, mqttGuard: false, httpMeter: false, mqttMeter: false, sendAdapter: false },
+      legacyProxyPatch: { loginGuard: false, loginInputAdapter: false, httpGuard: false, mqttGuard: false, httpMeter: false, mqttMeter: false, sendAdapter: false, groupMemberAdapter: false, groupAdminAdapter: false },
       functionSignatures: [],
       staticOnly: true,
       loginInvoked: false,
@@ -140,6 +140,14 @@ if (!fs.existsSync(packageRoot)) {
           source.includes("ECLIPSE_WS3_FCA_LEGACY_SEND_ADAPTER_V1") &&
           source.includes("legacySendMessage.call(api, message, threadID, undefined, replyToMessageID, legacyIsGroup)") &&
           source.includes("typeof isSingleUser === \"boolean\" ? !isSingleUser : undefined");
+        findings.legacyProxyPatch.groupMemberAdapter =
+          source.includes("ECLIPSE_WS3_FCA_LEGACY_GROUP_ADAPTERS_V1") &&
+          source.includes("api.gcmember = async function eclipseLegacyGroupMemberAdapter") &&
+          source.includes("api.addUserToGroup") &&
+          source.includes("api.removeUserFromGroup");
+        findings.legacyProxyPatch.groupAdminAdapter =
+          source.includes("api.gcrule = function eclipseLegacyGroupAdminAdapter") &&
+          source.includes("api.changeAdminStatus(String(threadID), [String(userID)], normalizedRule === \"admin\")");
       }
       if (relative === "utils.js") {
         findings.legacyProxyPatch.httpGuard =
