@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const packageRoot = path.resolve(
   process.env.LEGACY_FCA_PROBE_DIR ||
-  path.join(__dirname, ".install", "node_modules", "ws3-fca")
+  path.join(__dirname, ".install", "package")
 );
 
 function fail(message) {
