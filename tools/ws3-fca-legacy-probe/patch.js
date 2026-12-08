@@ -1,0 +1,187 @@
+"use strict";
+
+// Prototype-only patch for the exact ws3-fca@2.0.1 tarball in the isolated
+// probe directory. Never target the production node_modules tree.
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const packageRoot = path.resolve(
+  process.env.LEGACY_FCA_PROBE_DIR ||
+  path.join(__dirname, ".install", "package")
+);
+const projectRoot = path.resolve(__dirname, "..", "..");
+
+function read(relative) {
+  return fs.readFileSync(path.join(packageRoot, relative), "utf8");
+}
+
+function replaceExactly(source, before, after, label) {
+  const count = source.split(before).length - 1;
+  if (count !== 1) {
+    throw new Error("[legacy-fca-patch] Expected exactly one " + label + " seam; found " + count + ".");
+  }
+  return source.replace(before, after);
+}
+
+function write(relative, source) {
+  new vm.Script(source, { filename: relative });
+  fs.writeFileSync(path.join(packageRoot, relative), source, "utf8");
+}
+
+const metadata = JSON.parse(read("package.json"));
+if (metadata.name !== "ws3-fca" || metadata.version !== "2.0.1") {
+  throw new Error("[legacy-fca-patch] Refusing package " + metadata.name + "@" + metadata.version + "; exact 2.0.1 is required.");
+}
+if (!fs.existsSync(path.join(projectRoot, "messengerProxyUsage.js"))) {
+  throw new Error("[legacy-fca-patch] Root messengerProxyUsage.js is unavailable; refusing an unmetered patch.");
+}
+
+const marker = "ECLIPSE_WS3_FCA_LEGACY_FAIL_CLOSED_PROXY_V1";
+let indexSource = read("index.js");
+if (!indexSource.includes(marker)) {
+  const loginOptions = [
+    "  if (typeof options === \"function\") {",
+    "    callback = options;",
+    "    options = {};",
+    "  }"
+  ].join("\n");
+  const guardedLoginOptions = loginOptions + "\n" + [
+    "  // " + marker,
+    "  options = options || {};",
+    "  if (process.env.ECLIPSE_MESSENGER_PROXY_MODE === \"direct\") {",
+    "    // Direct egress is permitted only through the explicit dashboard mode.",
+    "    options = { ...options, proxy: undefined };",
+    "  } else if (typeof options.proxy !== \"string\" || !options.proxy.trim()) {",
+    "    throw new Error(\"Messenger proxy is required; refusing an implicit direct-network fallback.\");",
+    "  }"
+  ].join("\n");
+  indexSource = replaceExactly(indexSource, loginOptions, guardedLoginOptions, "login options normalization");
+
+  const oldProxyHandler = [
+    "    proxy: (value) => {",
+    "      if (typeof value !== \"string\") {",
+    "        delete globalOptions.proxy;",
+    "        utils.setProxy();",
+    "      } else {",
+    "        globalOptions.proxy = value;",
+    "        utils.setProxy(value);",
+    "      }",
+    "    },"
+  ].join("\n");
+  const newProxyHandler = [
+    "    proxy: (value) => {",
+    "      if (typeof value !== \"string\" || !value.trim()) {",
+    "        if (process.env.ECLIPSE_MESSENGER_PROXY_MODE !== \"direct\") {",
+    "          throw new Error(\"Messenger proxy is required; refusing an implicit direct-network fallback.\");",
+    "        }",
+    "        delete globalOptions.proxy;",
+    "        utils.setProxy(undefined);",
+    "      } else {",
+    "        utils.setProxy(value);",
+    "        globalOptions.proxy = value;",
+    "      }",
+    "    },"
+  ].join("\n");
+  indexSource = replaceExactly(indexSource, oldProxyHandler, newProxyHandler, "proxy option handler");
+  indexSource = indexSource.replace(
+    "module.exports = {",
+    "// " + marker + "\nmodule.exports = {"
+  );
+  write("index.js", indexSource);
+}
+
+let utilsSource = read("utils.js");
+if (!utilsSource.includes(marker)) {
+  const oldSetProxy = [
+    "function setProxy(proxy) {",
+    "  request = require(\"request\").defaults({",
+    "    jar: true,",
+    "    ...(proxy && {",
+    "      proxy",
+    "    })",
+    "  });",
+    "  return;",
+    "}"
+  ].join("\n");
+  const newSetProxy = [
+    "function setProxy(proxy) {",
+    "  if (typeof proxy !== \"string\" || !proxy.trim()) {",
+    "    if (process.env.ECLIPSE_MESSENGER_PROXY_MODE !== \"direct\") {",
+    "      throw new Error(\"Messenger proxy is required; refusing direct HTTP transport.\");",
+    "    }",
+    "    request = require(\"request\").defaults({ jar: true, proxy: false });",
+    "    return;",
+    "  }",
+    "  const parsedProxy = new URL(proxy);",
+    "  if (![\"http:\", \"https:\"].includes(parsedProxy.protocol) || !parsedProxy.hostname || !parsedProxy.port) {",
+    "    throw new Error(\"Invalid HTTP(S) proxy URL for Messenger HTTP transport.\");",
+    "  }",
+    "  const eclipseProxyUsage = require(require(\"node:path\").join(process.cwd(), \"messengerProxyUsage.js\"));",
+    "  if (!eclipseProxyUsage.isAllowed()) {",
+    "    throw new Error(\"Messenger proxy usage meter is unavailable or blocked; refusing HTTP transport.\");",
+    "  }",
+    "  const { HttpsProxyAgent } = require(require.resolve(\"https-proxy-agent\", { paths: [process.cwd()] }));",
+    "  const agent = eclipseProxyUsage.instrumentAgent(new HttpsProxyAgent(proxy));",
+    "  request = require(\"request\").defaults({ jar: true, agent, proxy: false });",
+    "  return;",
+    "}"
+  ].join("\n");
+  utilsSource = replaceExactly(utilsSource, oldSetProxy, newSetProxy, "HTTP setProxy implementation");
+  utilsSource = utilsSource.replace(
+    "function getHeaders(url, options, ctx, customHeader) {",
+    "// " + marker + "\nfunction getHeaders(url, options, ctx, customHeader) {"
+  );
+  write("utils.js", utilsSource);
+}
+
+let mqttSource = read("src/listenMqtt.js");
+if (!mqttSource.includes(marker)) {
+  mqttSource = replaceExactly(
+    mqttSource,
+    "var HttpsProxyAgent = require('https-proxy-agent');",
+    "const { HttpsProxyAgent } = require(require.resolve(\"https-proxy-agent\", { paths: [process.cwd()] }));\n" +
+      "const eclipseProxyUsage = require(require(\"node:path\").join(process.cwd(), \"messengerProxyUsage.js\"));",
+    "MQTT proxy-agent import"
+  );
+  const oldMqttProxy = [
+    "  if (typeof ctx.globalOptions.proxy != \"undefined\") {",
+    "    var agent = new HttpsProxyAgent(ctx.globalOptions.proxy);",
+    "    options.wsOptions.agent = agent;",
+    "  }"
+  ].join("\n");
+  const newMqttProxy = [
+    "  // " + marker,
+    "  if (typeof ctx.globalOptions.proxy === \"string\" && ctx.globalOptions.proxy.trim()) {",
+    "    const parsedProxy = new URL(ctx.globalOptions.proxy);",
+    "    if (![\"http:\", \"https:\"].includes(parsedProxy.protocol) || !parsedProxy.hostname || !parsedProxy.port) {",
+    "      throw new Error(\"Invalid HTTP(S) proxy URL for Messenger MQTT transport.\");",
+    "    }",
+    "    if (!eclipseProxyUsage.isAllowed()) {",
+    "      throw new Error(\"Messenger proxy usage meter is unavailable or blocked; refusing MQTT transport.\");",
+    "    }",
+    "    options.wsOptions.agent = eclipseProxyUsage.instrumentAgent(new HttpsProxyAgent(ctx.globalOptions.proxy));",
+    "  } else if (process.env.ECLIPSE_MESSENGER_PROXY_MODE !== \"direct\") {",
+    "    throw new Error(\"Messenger MQTT proxy is required; refusing direct WebSocket transport.\");",
+    "  }"
+  ].join("\n");
+  mqttSource = replaceExactly(mqttSource, oldMqttProxy, newMqttProxy, "MQTT proxy guard");
+  write("src/listenMqtt.js", mqttSource);
+}
+
+for (const relative of ["index.js", "utils.js", "src/listenMqtt.js"]) {
+  const source = read(relative);
+  if (!source.includes(marker)) throw new Error("[legacy-fca-patch] Missing patch marker in " + relative);
+  new vm.Script(source, { filename: relative });
+}
+
+console.log(JSON.stringify({
+  package: metadata.name,
+  version: metadata.version,
+  patchedFiles: ["index.js", "utils.js", "src/listenMqtt.js"],
+  failClosedProxy: true,
+  explicitDirectModeOnly: true,
+  httpAndMqttAgentsMetered: true,
+  loginInvoked: false,
+  networkOpened: false
+}, null, 2));
