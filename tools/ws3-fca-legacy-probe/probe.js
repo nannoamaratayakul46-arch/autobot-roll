@@ -97,6 +97,7 @@ if (!fs.existsSync(packageRoot)) {
       transportMarkers: [],
       transportEvidence: [],
       sourceSections: [],
+      sourceWindows: [],
       transportImports: [],
       functionSignatures: [],
       staticOnly: true,
@@ -174,6 +175,28 @@ if (!fs.existsSync(packageRoot)) {
           file: relative,
           lines: source.split(/\r?\n/).filter(line => /require\s*\(|from\s+/.test(line) && /request|proxy|\bws\b|websocket|mqtt|http|https/.test(line)).slice(0, 40)
         });
+      }
+      const windowPatterns = [
+        ["setOptions", /function\s+setOptions\s*\(/],
+        ["requestCalls", /request\s*\(/],
+        ["httpGet", /function\s+get\s*\(/],
+        ["httpPost", /function\s+post\s*\(/],
+        ["proxySetup", /setProxy\s*\(/],
+        ["mqttAgent", /HttpsProxyAgent|wsOptions\.agent/]
+      ];
+      for (const [label, pattern] of windowPatterns) {
+        const match = pattern.exec(source);
+        if (match && findings.sourceWindows.length < 30) {
+          const before = source.slice(0, match.index);
+          const line = before.split(/\r?\n/).length;
+          const lines = source.split(/\r?\n/);
+          findings.sourceWindows.push({
+            file: relative,
+            label,
+            startLine: Math.max(1, line - 8),
+            source: lines.slice(Math.max(0, line - 9), Math.min(lines.length, line + 65)).join("\n").slice(0, 12000)
+          });
+        }
       }
       if (evidenceFiles.has(path.basename(file))) {
         const lines = source.split(/\r?\n/);
