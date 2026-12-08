@@ -51,6 +51,8 @@ test("legacy engine cannot be selected before a verified compatibility implement
 test("legacy readiness gate explicitly blocks selector exposure until proxy and delivery tests pass", () => {
   const readiness = read("docs/ws3-fca-2.0.1-legacy-engine-readiness.md");
   assert.match(readiness, /Hard blocker/);
+  assert.match(readiness, /2\.0\.1 has proxy-related configuration and an MQTT/);
+  assert.doesNotMatch(readiness, /2\.0\.1 package predates the proxy support/);
   assert.match(readiness, /does not silently fall back to direct Render egress/);
   assert.match(readiness, /No dashboard selector is exposed until the backend can enforce these rules/);
   assert.match(readiness, /does not claim the 2\.0\.1 package has passed any live authentication/);
