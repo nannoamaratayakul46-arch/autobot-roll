@@ -59,7 +59,13 @@ async function main() {
 
   const proxyUrl = "http://127.0.0.1:" + proxyPort;
   const targetUrl = "http://127.0.0.1:" + targetPort + "/probe";
-  const agent = usage.instrumentAgent(new HttpsProxyAgent(proxyUrl, { keepAlive: true }));
+  const agent = new HttpsProxyAgent(proxyUrl, { keepAlive: true });
+  const originalAddRequest = agent.addRequest;
+  agent.addRequest = function trackSmokeSocket(req, options) {
+    req.once("socket", socket => usage.trackSocket(socket));
+    return originalAddRequest.call(this, req, options);
+  };
+  usage.instrumentAgent(agent);
   const client = request.defaults({ agent, proxy: false });
 
   try {
