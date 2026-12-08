@@ -32,6 +32,10 @@ jobs:
         env:
           LEGACY_FCA_PROBE_DIR: ${{ github.workspace }}/tools/ws3-fca-legacy-probe/.install/package
         run: node tools/ws3-fca-legacy-probe/patch.js
+      - name: Verify legacy login input and explicit proxy mode with stubs
+        env:
+          LEGACY_FCA_PROBE_DIR: ${{ github.workspace }}/tools/ws3-fca-legacy-probe/.install/package
+        run: node tools/ws3-fca-legacy-probe/login-adapter-smoke.js
       - name: Verify legacy send and group API adapters with stubs
         env:
           LEGACY_FCA_PROBE_DIR: ${{ github.workspace }}/tools/ws3-fca-legacy-probe/.install/package
