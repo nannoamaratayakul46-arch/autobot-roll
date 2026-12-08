@@ -101,6 +101,19 @@ This is a source/API reconnaissance step only. A clean static probe does **not**
 
 The probe's CI workflow is `.github/workflows/ws3-fca-legacy-probe.yml`. The package tarball is inspected with lifecycle scripts disabled and only in the temporary probe directory. The first run passed: the exact 2.0.1 tarball contained 79 JavaScript files with no syntax errors. The expanded source report confirms `index.js` and `utils.js` configure HTTP proxying through the `request` package only when a proxy value exists, while `src/listenMqtt.js` attaches `HttpsProxyAgent` only when `globalOptions.proxy` is defined. This leaves a direct-transport path when the proxy is absent, and neither path is wired to the bot’s root proxy-usage instrumentation. The same inventory found legacy API markers for `setTitle`, `changeNickname`, `changeGroupImage`, `addUserToGroup`, and `removeUserFromGroup`; those names are useful mapping evidence, not proof of behavior or parity.
 
+## Isolated fail-closed patch prototype (2026-12-08)
+
+A CI-only prototype now applies a source-verified patch to the extracted 2.0.1 tarball under `.install/package`—never to the production dependency tree:
+
+- Login rejects a missing/blank proxy unless the explicit dashboard-controlled `ECLIPSE_MESSENGER_PROXY_MODE=direct` mode is active. In direct mode, stale proxy values are cleared rather than reused.
+- The legacy HTTP helper validates the proxy URL, checks `messengerProxyUsage.isAllowed()`, and configures the request client with the root `https-proxy-agent` plus `messengerProxyUsage.instrumentAgent()`. The request cookie jar remains enabled.
+- The MQTT listener validates the proxy URL, checks the same usage meter, and instruments the root `HttpsProxyAgent`; an absent proxy is rejected unless explicit direct mode is active.
+- The patch refuses package/version drift and source-seam drift. The post-patch probe parses all package JavaScript and asserts that login, HTTP, MQTT, and both metering guards are present.
+
+The isolated workflow passed this patch and static validation: the exact 2.0.1 package was patched in the temporary directory, all 79 JavaScript files parsed, and all five proxy-guard/meter assertions were true. It did not load the package, invoke login, open sockets, or send messages.
+
+**This is a patch prototype, not production approval.** The request-library custom-agent behavior, CONNECT tunneling, live socket accounting, MQTT reconnect/stop behavior, and callback compatibility still need deterministic isolated transport tests. In particular, static presence of `instrumentAgent()` is not proof that every HTTP/upload and MQTT socket is counted at runtime. Do not wire this patch into the production postinstall or expose a selector until those tests pass.
+
 ## Public package-history references
 
 - [npm release comparison: ws3-fca 2.0.1 to 3.0.0](https://my.diffend.io/npm/ws3-fca/2.0.1/3.0.0)
