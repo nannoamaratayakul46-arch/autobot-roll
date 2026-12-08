@@ -38,7 +38,7 @@ async function main() {
   const target = http.createServer((req, res) => {
     targetRequests++;
     res.writeHead(200, { "content-length": "2", "connection": "keep-alive" });
-    res.end("ok");
+    setTimeout(() => res.end("ok"), 300);
   });
   const targetPort = await listen(target);
 
