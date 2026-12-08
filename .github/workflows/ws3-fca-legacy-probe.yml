@@ -37,7 +37,7 @@ jobs:
         run: |
           set -euo pipefail
           probe_dir="$GITHUB_WORKSPACE/tools/ws3-fca-legacy-probe/.install"
-          npm install --ignore-scripts --no-audit --no-fund --prefix "$probe_dir/runtime" "$probe_dir/package"
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$probe_dir/runtime" "$probe_dir/package" chalk@4
       - name: Verify patched package login with a stubbed HTTP boundary
         env:
           LEGACY_FCA_RUNTIME_MODULES: ${{ github.workspace }}/tools/ws3-fca-legacy-probe/.install/runtime/node_modules
