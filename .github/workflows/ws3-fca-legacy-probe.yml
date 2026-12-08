@@ -32,6 +32,10 @@ jobs:
         env:
           LEGACY_FCA_PROBE_DIR: ${{ github.workspace }}/tools/ws3-fca-legacy-probe/.install/package
         run: node tools/ws3-fca-legacy-probe/patch.js
+      - name: Verify legacy send and group API adapters with stubs
+        env:
+          LEGACY_FCA_PROBE_DIR: ${{ github.workspace }}/tools/ws3-fca-legacy-probe/.install/package
+        run: node tools/ws3-fca-legacy-probe/api-adapter-smoke.js
       - name: Install isolated HTTP transport smoke-test dependencies
         shell: bash
         run: |
