@@ -50,7 +50,7 @@ test("legacy engine cannot be selected before a verified compatibility implement
 
 test("legacy readiness gate explicitly blocks selector exposure until proxy and delivery tests pass", () => {
   const readiness = read("docs/ws3-fca-2.0.1-legacy-engine-readiness.md");
-  assert.match(readiness, /Hard blocker/);
+  assert.match(readiness, /Unresolved:/);
   assert.match(readiness, /2\.0\.1 has proxy-related configuration and an MQTT/);
   assert.doesNotMatch(readiness, /2\.0\.1 package predates the proxy support/);
   assert.match(readiness, /does not silently fall back to direct Render egress/);
@@ -65,7 +65,7 @@ test("legacy package probe is isolated, static-only, and cannot start a Messenge
   assert.match(workflow, /ws3-fca@2\.0\.1/);
   assert.match(workflow, /--ignore-scripts/);
   assert.match(workflow, /\.install\/package/);
-  assert.match(probe, /static-only inspection/);
+  assert.match(probe, /Static-only inspection/);
   assert.match(probe, /new vm\.Script\(source/);
   assert.doesNotMatch(probe, /require\s*\(\s*["']ws3-fca["']\s*\)/);
   assert.doesNotMatch(probe, /\.login\s*\(/);
