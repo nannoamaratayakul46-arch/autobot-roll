@@ -11,6 +11,37 @@ const packageRoot = path.resolve(
   path.join(__dirname, ".install", "package")
 );
 
+
+function extractBraceBlock(source, anchorPattern) {
+  const match = anchorPattern.exec(source);
+  if (!match) return null;
+  const open = source.indexOf("{", match.index + match[0].length);
+  if (open < 0) return null;
+  let depth = 0;
+  let quote = null;
+  let lineComment = false;
+  let blockComment = false;
+  let escaped = false;
+  for (let i = open; i < source.length; i++) {
+    const ch = source[i];
+    const next = source[i + 1];
+    if (lineComment) { if (ch === "\n") lineComment = false; continue; }
+    if (blockComment) { if (ch === "*" && next === "/") { blockComment = false; i++; } continue; }
+    if (quote) {
+      if (escaped) { escaped = false; continue; }
+      if (ch === "\\") { escaped = true; continue; }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "/" && next === "/") { lineComment = true; i++; continue; }
+    if (ch === "/" && next === "*") { blockComment = true; i++; continue; }
+    if (ch === "'" || ch === '"' || ch === "\`") { quote = ch; continue; }
+    if (ch === "{") depth++;
+    if (ch === "}" && --depth === 0) return source.slice(match.index, i + 1);
+  }
+  return null;
+}
+
 function fail(message) {
   console.error("[legacy-fca-probe] " + message);
   process.exitCode = 1;
@@ -64,6 +95,8 @@ if (!fs.existsSync(packageRoot)) {
       proxyMarkers: [],
       transportMarkers: [],
       transportEvidence: [],
+      sourceSections: [],
+      transportImports: [],
       functionSignatures: [],
       staticOnly: true,
       loginInvoked: false,
@@ -122,6 +155,27 @@ if (!fs.existsSync(packageRoot)) {
         "index.js", "utils.js", "listenMqtt.js", "httpGet.js",
         "httpPost.js", "httpPostFormData.js", "sendMessage.js", "uploadAttachment.js"
       ]);
+      const sourceAnchors = [
+        ["login", /(?:async\s+)?function\s+login\s*\(/],
+        ["setOptions", /(?:async\s+)?function\s+setOptions\s*\(/],
+        ["loginHelper", /(?:async\s+)?function\s+loginHelper\s*\(/],
+        ["setProxy", /(?:async\s+)?function\s+setProxy\s*\(/],
+        ["listenMqtt", /(?:async\s+)?function\s+listenMqtt\s*\(/],
+        ["mqttConnect", /(?:mqtt\.)?connect\s*\(/],
+        ["websocketConstruction", /new\s+WebSocket\s*\(/]
+      ];
+      for (const [label, pattern] of sourceAnchors) {
+        const block = extractBraceBlock(source, pattern);
+        if (block && findings.sourceSections.length < 40) {
+          findings.sourceSections.push({ file: relative, label, source: block.slice(0, 14000) });
+        }
+      }
+      if (/(?:require\s*\(|from\s+)["'](?:request|https?-proxy-agent|ws|websocket|mqtt|http|https)["']/.test(source)) {
+        findings.transportImports.push({
+          file: relative,
+          lines: source.split(/\r?\n/).filter(line => /require\s*\(|from\s+/.test(line) && /request|proxy|\bws\b|websocket|mqtt|http|https/.test(line)).slice(0, 40)
+        });
+      }
       if (evidenceFiles.has(path.basename(file))) {
         const lines = source.split(/\r?\n/);
         let fileEvidenceCount = 0;
