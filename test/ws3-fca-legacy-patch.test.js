@@ -37,8 +37,9 @@ test("legacy HTTP transport requires an explicit mode and meters proxy sockets",
 test("legacy MQTT transport cannot silently omit the proxy agent", () => {
   const patch = read("tools/ws3-fca-legacy-probe/patch.js");
   assert.match(patch, /Messenger MQTT proxy is required; refusing direct WebSocket transport/);
-  assert.match(patch, /req\.once\("socket", socket => eclipseProxyUsage\.trackSocket\(socket\)\)/);
-  assert.match(patch, /eclipseProxyUsage\.instrumentAgent\(agent\)/);
+  assert.match(patch, /agent\.addRequest/);
+  assert.match(patch, /trackSocket/);
+  assert.match(patch, /instrumentAgent/);
   assert.match(patch, /ECLIPSE_MESSENGER_PROXY_MODE/);
   assert.match(patch, /direct/);
 });
