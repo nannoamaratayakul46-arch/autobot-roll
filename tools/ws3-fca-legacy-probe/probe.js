@@ -184,6 +184,8 @@ if (!fs.existsSync(packageRoot)) {
         ["login", /(?:async\s+)?function\s+login\s*\(/],
         ["setOptions", /(?:async\s+)?function\s+setOptions\s*\(/],
         ["loginHelper", /(?:async\s+)?function\s+loginHelper\s*\(/],
+        ["sendMessage", /(?:async\s+)?function\s+sendMessage\s*\(/],
+        ["sendMessageMqtt", /(?:async\s+)?function\s+sendMessageMqtt\s*\(/],
         ["setProxy", /(?:async\s+)?function\s+setProxy\s*\(/],
         ["listenMqtt", /(?:async\s+)?function\s+listenMqtt\s*\(/],
       ];
@@ -201,6 +203,8 @@ if (!fs.existsSync(packageRoot)) {
       }
       const windowPatterns = [
         ["setOptions", /function\s+setOptions\s*\(/],
+        ["sendMessage", /function\s+sendMessage\s*\(/],
+        ["sendMessageMqtt", /function\s+sendMessageMqtt\s*\(/],
         ["requestCalls", /request\s*\(/],
         ["httpGet", /function\s+get\s*\(/],
         ["httpPost", /function\s+post\s*\(/],
