@@ -85,3 +85,25 @@ These seams are coupled: changing only the package version or adding a dashboard
 The safe next implementation step is an isolated compatibility prototype and test harness—not a production engine selector. It must establish package isolation, transport interception/proxy containment, callback-to-Promise adaptation, and the required feature API surface before any runtime wiring is considered. If complete proxy containment cannot be demonstrated without modifying or bypassing the existing security controls, the legacy engine is not a supported option for this Render deployment.
 
 The strengthened readiness tests assert the current package-lock pin, login credential/proxy seam, MQTT proxy guard, and Promise-based send contract. These are regression guards only; they do not substitute for the isolated runtime and recipient-side delivery tests above.
+
+
+## Isolated package probe
+
+A CI-only static probe now installs the exact `ws3-fca@2.0.1` release into `tools/ws3-fca-legacy-probe/.install`, outside the production dependency tree. The install uses `--ignore-scripts`, and the probe:
+
+- verifies the exact package name/version and resolves its declared entry point;
+- parses package JavaScript source without requiring or executing the package;
+- inventories login, send, listener, group-operation, proxy, HTTP, and MQTT/WebSocket source markers;
+- reports proxy-related source locations for manual transport review;
+- never calls `login()`, opens a socket, loads a Facebook session, or changes the root package manifest/lockfile.
+
+This is a source/API reconnaissance step only. A clean static probe does **not** prove that proxy routing is safe, that callbacks deliver messages, or that the package is suitable for production. It is intentionally incapable of authenticating to Facebook. If the probe finds that the old release has no enforceable proxy seam, that is a no-go for the current Render deployment rather than a reason to bypass the 3.5.2 proxy controls.
+
+The probe's CI workflow is `.github/workflows/ws3-fca-legacy-probe.yml`. The package is installed with lifecycle scripts disabled and only in the temporary probe directory.
+
+## Public package-history references
+
+- [npm release comparison: ws3-fca 2.0.1 to 3.0.0](https://my.diffend.io/npm/ws3-fca/2.0.1/3.0.0)
+- [npm release comparison: ws3-fca 2.0.1 to 3.1.0](https://my.diffend.io/npm/ws3-fca/2.0.1/3.1.0)
+
+These release comparisons document the later addition of proxy support and the change in the documented messaging API. The exact installed 2.0.1 source probe is the next evidence step; release notes alone are not a substitute for auditing its transport code.
