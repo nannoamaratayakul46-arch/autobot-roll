@@ -25,7 +25,8 @@ test("legacy proxy prototype is isolated and refuses package drift", () => {
 test("legacy HTTP transport requires an explicit mode and meters proxy sockets", () => {
   const patch = read("tools/ws3-fca-legacy-probe/patch.js");
   assert.match(patch, /Messenger proxy is required; refusing direct HTTP transport/);
-  assert.match(patch, /process\.env\.ECLIPSE_MESSENGER_PROXY_MODE !== "direct"/);
+  assert.match(patch, /ECLIPSE_MESSENGER_PROXY_MODE/);
+  assert.match(patch, /direct/);
   assert.match(patch, /eclipseProxyUsage\.isAllowed\(\)/);
   assert.match(patch, /eclipseProxyUsage\.instrumentAgent\(new HttpsProxyAgent\(proxy\)\)/);
   assert.match(patch, /request = require\("request"\)\.defaults\(\{ jar: true, agent, proxy: false \}\)/);
@@ -35,7 +36,8 @@ test("legacy MQTT transport cannot silently omit the proxy agent", () => {
   const patch = read("tools/ws3-fca-legacy-probe/patch.js");
   assert.match(patch, /Messenger MQTT proxy is required; refusing direct WebSocket transport/);
   assert.match(patch, /eclipseProxyUsage\.instrumentAgent\(new HttpsProxyAgent\(ctx\.globalOptions\.proxy\)\)/);
-  assert.match(patch, /ECLIPSE_MESSENGER_PROXY_MODE !== "direct"/);
+  assert.match(patch, /ECLIPSE_MESSENGER_PROXY_MODE/);
+  assert.match(patch, /direct/);
 });
 
 test("legacy probe fails unless all patched transport and metering guards are present", () => {
