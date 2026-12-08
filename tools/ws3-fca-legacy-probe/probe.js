@@ -140,14 +140,16 @@ if (!fs.existsSync(packageRoot)) {
           source.includes("proxy: false");
         findings.legacyProxyPatch.httpMeter =
           source.includes("eclipseProxyUsage.isAllowed()") &&
-          source.includes("eclipseProxyUsage.instrumentAgent(new HttpsProxyAgent(proxy))");
+          source.includes("eclipseProxyUsage.instrumentAgent(agent)") &&
+          source.includes("eclipseProxyUsage.trackSocket(socket)");
       }
       if (relative === path.join("src", "listenMqtt.js")) {
         findings.legacyProxyPatch.mqttGuard =
           source.includes("Messenger MQTT proxy is required; refusing direct WebSocket transport.");
         findings.legacyProxyPatch.mqttMeter =
           source.includes("eclipseProxyUsage.isAllowed()") &&
-          source.includes("eclipseProxyUsage.instrumentAgent(new HttpsProxyAgent(ctx.globalOptions.proxy))");
+          source.includes("eclipseProxyUsage.instrumentAgent(agent)") &&
+          source.includes("eclipseProxyUsage.trackSocket(socket)");
       }
       try {
         new vm.Script(source, { filename: relative });
