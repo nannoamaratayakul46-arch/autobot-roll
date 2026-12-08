@@ -62,7 +62,7 @@ test("legacy package probe is isolated, static-only, and cannot start a Messenge
   const workflow = read(".github/workflows/ws3-fca-legacy-probe.yml");
   assert.match(workflow, /ws3-fca@2\.0\.1/);
   assert.match(workflow, /--ignore-scripts/);
-  assert.match(workflow, /\.install\/node_modules\/ws3-fca/);
+  assert.match(workflow, /\.install\/package/);
   assert.match(probe, /static-only inspection/);
   assert.match(probe, /new vm\.Script\(source/);
   assert.doesNotMatch(probe, /require\s*\(\s*["']ws3-fca["']\s*\)/);
