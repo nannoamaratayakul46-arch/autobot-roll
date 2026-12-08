@@ -117,9 +117,9 @@ if (!fs.existsSync(packageRoot)) {
         "httpPost.js", "httpPostFormData.js", "sendMessage.js", "uploadAttachment.js"
       ]);
       if (evidenceFiles.has(path.basename(file))) {
-        const lines = source.split(/\\r?\\n/);
+        const lines = source.split(/\r?\n/);
         for (let index = 0; index < lines.length; index++) {
-          if (/proxy|https?agent|axios|request\\s*\\(|globalOptions|mqtt\\.connect|websocket/i.test(lines[index])) {
+          if (/proxy|https?agent|axios|request\s*\(|globalOptions|mqtt\.connect|websocket/i.test(lines[index])) {
             const start = Math.max(0, index - 2);
             const end = Math.min(lines.length, index + 3);
             findings.transportEvidence.push({
