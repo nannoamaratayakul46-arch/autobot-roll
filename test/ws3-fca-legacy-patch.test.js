@@ -36,7 +36,8 @@ test("legacy HTTP transport requires an explicit mode and meters proxy sockets",
   assert.match(patch, /agent\.addRequest/);
   assert.match(patch, /trackSocket/);
   assert.match(patch, /instrumentAgent/);
-  assert.match(patch, /request = require\("request"\)\.defaults\(\{ jar: true, agent, proxy: false \}\)/);
+  assert.match(patch, /request = require\("request"\)\.defaults/);
+  assert.match(patch, /agent: eclipseProxyUsage\.instrumentAgent\(agent\), proxy: false/);
 });
 
 test("legacy MQTT transport cannot silently omit the proxy agent", () => {
