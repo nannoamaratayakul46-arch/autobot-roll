@@ -16,6 +16,9 @@ test("legacy proxy prototype is isolated and refuses package drift", () => {
   assert.match(patch, /messengerProxyUsage\.js/);
   assert.match(patch, /replaceExactly/);
   assert.match(patch, /ECLIPSE_WS3_FCA_LEGACY_SEND_ADAPTER_V1/);
+  assert.match(patch, /ECLIPSE_WS3_FCA_LEGACY_GROUP_ADAPTERS_V1/);
+  assert.match(patch, /api\.gcmember = async function eclipseLegacyGroupMemberAdapter/);
+  assert.match(patch, /api\.gcrule = function eclipseLegacyGroupAdminAdapter/);
   assert.match(patch, /Array\.isArray\(cookie\.appState\)/);
   assert.match(patch, /cookie = cookie\.appState/);
   assert.match(patch, /legacySendMessage\.call\(api, message, threadID, undefined, replyToMessageID, legacyIsGroup\)/);
@@ -60,5 +63,7 @@ test("legacy probe fails unless all patched transport and metering guards are pr
   assert.match(probe, /httpMeter/);
   assert.match(probe, /mqttMeter/);
   assert.match(probe, /sendAdapter/);
+  assert.match(probe, /groupMemberAdapter/);
+  assert.match(probe, /groupAdminAdapter/);
   assert.match(probe, /did not prove every login, HTTP, MQTT, and usage-meter guard/);
 });
