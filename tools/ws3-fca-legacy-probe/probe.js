@@ -205,6 +205,7 @@ if (!fs.existsSync(packageRoot)) {
         ["setOptions", /function\s+setOptions\s*\(/],
         ["sendMessage", /function\s+sendMessage\s*\(/],
         ["sendMessageMqtt", /function\s+sendMessageMqtt\s*\(/],
+        ["sendHelper", /function\s+send\s*\(/],
         ["requestCalls", /request\s*\(/],
         ["httpGet", /function\s+get\s*\(/],
         ["httpPost", /function\s+post\s*\(/],
