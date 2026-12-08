@@ -64,3 +64,24 @@ The legacy engine must pass all applicable tests before it can be enabled:
 - Current repository compatibility audit: `docs/ws3-fca-3.5.2-compatibility.md` and `scripts/audit-ws3-fca-compat.js`.
 
 This document records a test plan and known blockers; it does not claim the 2.0.1 package has passed any live authentication, proxy, delivery, command, or performance test.
+
+
+## Current implementation findings (2026-12-08)
+
+The current `main` source confirms that the blocker is active in the real runtime, not merely a theoretical version difference:
+
+- `index.js` imports `login` directly from the production `ws3-fca` package.
+- The login call passes the 3.5.2 credential object `{ appState: loginInput }` and always supplies `proxy: getMessengerProxyUrl()`.
+- `messengerSendRouting.js` requires the standard send method to return a Promise and rejects a non-Promise result. That is incompatible with simply swapping in the historical callback-only send contract.
+- `scripts/patch-ws3-fca.js` patches the installed package's MQTT WebSocket transport to use the application's pinned HTTPS proxy agent, instruments proxy usage, and refuses an implicit direct WebSocket fallback.
+- The package lock also pins the production dependency to exactly `3.5.2`.
+
+These seams are coupled: changing only the package version or adding a dashboard dropdown would not create a compatible engine. It could instead break login, bypass proxy accounting, or cause message sends to fail.
+
+## Current decision
+
+**Do not expose or enable `ws3-fca@2.0.1` on the current Render runtime.** The current 2.0.1 package predates the proxy support used by this deployment, and no isolated transport adapter has yet demonstrated that every HTTP, upload, and MQTT connection is forced through the configured proxy with fail-closed behavior.
+
+The safe next implementation step is an isolated compatibility prototype and test harness—not a production engine selector. It must establish package isolation, transport interception/proxy containment, callback-to-Promise adaptation, and the required feature API surface before any runtime wiring is considered. If complete proxy containment cannot be demonstrated without modifying or bypassing the existing security controls, the legacy engine is not a supported option for this Render deployment.
+
+The strengthened readiness tests assert the current package-lock pin, login credential/proxy seam, MQTT proxy guard, and Promise-based send contract. These are regression guards only; they do not substitute for the isolated runtime and recipient-side delivery tests above.
