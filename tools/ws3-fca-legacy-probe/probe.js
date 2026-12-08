@@ -38,8 +38,17 @@ if (!fs.existsSync(packageRoot)) {
       fail("Expected ws3-fca@2.0.1; found " + metadata.name + "@" + metadata.version + ".");
     }
 
-    const entry = path.resolve(packageRoot, metadata.main || "index.js");
-    if (!entry.startsWith(packageRoot + path.sep) || !fs.existsSync(entry)) {
+    const declaredEntry = path.resolve(packageRoot, metadata.main || "index.js");
+    const candidates = [
+      declaredEntry,
+      declaredEntry + ".js",
+      declaredEntry + ".cjs",
+      path.join(declaredEntry, "index.js")
+    ];
+    const entry = candidates.find(candidate =>
+      candidate.startsWith(packageRoot + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()
+    );
+    if (!entry) {
       fail("Package main entry is missing or escapes the isolated package directory.");
     }
 
