@@ -99,6 +99,7 @@ if (!fs.existsSync(packageRoot)) {
       sourceSections: [],
       sourceWindows: [],
       transportImports: [],
+      legacyProxyPatch: { loginGuard: false, httpGuard: false, mqttGuard: false, httpMeter: false, mqttMeter: false },
       functionSignatures: [],
       staticOnly: true,
       loginInvoked: false,
@@ -128,6 +129,26 @@ if (!fs.existsSync(packageRoot)) {
     for (const file of files) {
       const source = fs.readFileSync(file, "utf8");
       const relative = path.relative(packageRoot, file);
+      if (relative === "index.js") {
+        findings.legacyProxyPatch.loginGuard =
+          source.includes("ECLIPSE_WS3_FCA_LEGACY_FAIL_CLOSED_PROXY_V1") &&
+          source.includes("typeof options.proxy !== \"string\" || !options.proxy.trim()");
+      }
+      if (relative === "utils.js") {
+        findings.legacyProxyPatch.httpGuard =
+          source.includes("Messenger proxy is required; refusing direct HTTP transport.") &&
+          source.includes("proxy: false");
+        findings.legacyProxyPatch.httpMeter =
+          source.includes("eclipseProxyUsage.isAllowed()") &&
+          source.includes("eclipseProxyUsage.instrumentAgent(new HttpsProxyAgent(proxy))");
+      }
+      if (relative === path.join("src", "listenMqtt.js")) {
+        findings.legacyProxyPatch.mqttGuard =
+          source.includes("Messenger MQTT proxy is required; refusing direct WebSocket transport.");
+        findings.legacyProxyPatch.mqttMeter =
+          source.includes("eclipseProxyUsage.isAllowed()") &&
+          source.includes("eclipseProxyUsage.instrumentAgent(new HttpsProxyAgent(ctx.globalOptions.proxy))");
+      }
       try {
         new vm.Script(source, { filename: relative });
       } catch (error) {
@@ -219,6 +240,9 @@ if (!fs.existsSync(packageRoot)) {
 
     console.log(JSON.stringify(findings, null, 2));
     if (findings.syntaxErrors.length) fail("One or more legacy package source files failed syntax parsing.");
+    if (!Object.values(findings.legacyProxyPatch).every(Boolean)) {
+      fail("The isolated legacy proxy patch did not prove every login, HTTP, MQTT, and usage-meter guard.");
+    }
     if (!findings.apiMarkers.includes("login")) fail("No login API marker was found in the package source.");
     if (!findings.apiMarkers.includes("sendMessage")) fail("No sendMessage API marker was found in the package source.");
     if (!findings.transportMarkers.includes("mqtt") && !findings.transportMarkers.includes("websocket")) {
