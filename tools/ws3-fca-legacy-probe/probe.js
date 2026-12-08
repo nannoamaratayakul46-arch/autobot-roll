@@ -99,7 +99,7 @@ if (!fs.existsSync(packageRoot)) {
       sourceSections: [],
       sourceWindows: [],
       transportImports: [],
-      legacyProxyPatch: { loginGuard: false, httpGuard: false, mqttGuard: false, httpMeter: false, mqttMeter: false },
+      legacyProxyPatch: { loginGuard: false, httpGuard: false, mqttGuard: false, httpMeter: false, mqttMeter: false, sendAdapter: false },
       functionSignatures: [],
       staticOnly: true,
       loginInvoked: false,
@@ -133,6 +133,10 @@ if (!fs.existsSync(packageRoot)) {
         findings.legacyProxyPatch.loginGuard =
           source.includes("ECLIPSE_WS3_FCA_LEGACY_FAIL_CLOSED_PROXY_V1") &&
           source.includes("typeof options.proxy !== \"string\" || !options.proxy.trim()");
+        findings.legacyProxyPatch.sendAdapter =
+          source.includes("ECLIPSE_WS3_FCA_LEGACY_SEND_ADAPTER_V1") &&
+          source.includes("legacySendMessage.call(api, message, threadID, undefined, replyToMessageID, legacyIsGroup)") &&
+          source.includes("typeof isSingleUser === \"boolean\" ? !isSingleUser : undefined");
       }
       if (relative === "utils.js") {
         findings.legacyProxyPatch.httpGuard =
