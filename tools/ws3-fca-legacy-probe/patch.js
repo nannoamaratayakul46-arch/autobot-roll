@@ -156,7 +156,7 @@ if (!indexSource.includes(marker)) {
 let utilsSource = read("utils.js");
 if (!utilsSource.includes(marker)) {
   const oldSetProxy = [
-    "function setProxy(proxy, allowDirect) {",
+    "function setProxy(proxy) {",
     "  request = require(\"request\").defaults({",
     "    jar: true,",
     "    ...(proxy && {",
@@ -167,7 +167,7 @@ if (!utilsSource.includes(marker)) {
     "}"
   ].join("\n");
   const newSetProxy = [
-    "function setProxy(proxy) {",
+    "function setProxy(proxy, allowDirect) {",
     "  if (typeof proxy !== \"string\" || !proxy.trim()) {",
     "    if (allowDirect !== true && process.env.ECLIPSE_MESSENGER_PROXY_MODE !== \"direct\") {",
     "      throw new Error(\"Messenger proxy is required; refusing direct HTTP transport.\");",
