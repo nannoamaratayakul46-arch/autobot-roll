@@ -8,19 +8,38 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 
-test("production Messenger engine remains pinned to the verified 3.5.2 adapter", () => {
+test("production and lockfile remain pinned to the verified 3.5.2 package", () => {
   const pkg = JSON.parse(read("package.json"));
+  const lock = JSON.parse(read("package-lock.json"));
   assert.equal(pkg.dependencies?.["ws3-fca"], "3.5.2");
+  assert.equal(lock.packages?.[""]?.dependencies?.["ws3-fca"], "3.5.2");
+  assert.equal(lock.packages?.["node_modules/ws3-fca"]?.version, "3.5.2");
   assert.equal(pkg.dependencies?.["ws3-fca-legacy"], undefined);
   assert.equal(pkg.devDependencies?.["ws3-fca-legacy"], undefined);
 });
 
-test("the 3.5.2 postinstall patch is not generalized to legacy package versions", () => {
+test("the 3.5.2 login path keeps its verified appState shape and mandatory proxy", () => {
+  const runtime = read("index.js");
+  assert.match(runtime, /const \{ login \} = require\(["']ws3-fca["']\)/);
+  assert.match(runtime, /login\(\s*\{\s*appState:\s*loginInput\s*\}/);
+  assert.match(runtime, /proxy:\s*getMessengerProxyUrl\(\)/);
+  assert.match(runtime, /verifyMessengerProxy\(\)/);
+});
+
+test("the 3.5.2-only patch preserves MQTT proxy routing and fail-closed behavior", () => {
   const patch = read("scripts/patch-ws3-fca.js");
-  assert.match(patch, /ws3-fca/);
-  assert.match(patch, /3\.5\.2/);
-  assert.match(patch, /buildAPI\.js/);
+  assert.match(patch, /ws3-fca@3\.5\.2/);
+  assert.match(patch, /ECLIPSE_WS3_FCA_MQTT_ROOT_PROXY_AGENT_V1/);
+  assert.match(patch, /instrumentAgent\(new HttpsProxyAgent\(ctx\.globalOptions\.proxy\)\)/);
+  assert.match(patch, /Messenger MQTT proxy is required; refusing direct WebSocket transport/);
   assert.match(patch, /did not match the verified fb_dtsg extraction line/);
+});
+
+test("the current send adapter requires the 3.5.2 Promise API, not the legacy callback contract", () => {
+  const routing = read("messengerSendRouting.js");
+  assert.match(routing, /ws3-fca 3\.5\.2 send API did not return a Promise/);
+  assert.match(routing, /Promise\.resolve\(result\)/);
+  assert.match(read("docs/ws3-fca-3.5.2-compatibility.md"), /sendMessage\(message, threadID, replyToMessageID, isSingleUser\)/);
 });
 
 test("legacy engine cannot be selected before a verified compatibility implementation exists", () => {
