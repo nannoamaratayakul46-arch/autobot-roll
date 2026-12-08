@@ -198,6 +198,7 @@ if (!fs.existsSync(packageRoot)) {
         ["changeGroupImage", /(?:async\s+)?function\s+changeGroupImage\s*\(/],
         ["addUserToGroup", /(?:async\s+)?function\s+addUserToGroup\s*\(/],
         ["removeUserFromGroup", /(?:async\s+)?function\s+removeUserFromGroup\s*\(/],
+        ["changeAdminStatus", /(?:async\s+)?function\s+changeAdminStatus\s*\(/],
         ["setProxy", /(?:async\s+)?function\s+setProxy\s*\(/],
         ["listenMqtt", /(?:async\s+)?function\s+listenMqtt\s*\(/],
       ];
@@ -223,6 +224,7 @@ if (!fs.existsSync(packageRoot)) {
         ["changeGroupImage", /function\s+changeGroupImage\s*\(/],
         ["addUserToGroup", /function\s+addUserToGroup\s*\(/],
         ["removeUserFromGroup", /function\s+removeUserFromGroup\s*\(/],
+        ["changeAdminStatus", /function\s+changeAdminStatus\s*\(/],
         ["requestCalls", /request\s*\(/],
         ["httpGet", /function\s+get\s*\(/],
         ["httpPost", /function\s+post\s*\(/],
