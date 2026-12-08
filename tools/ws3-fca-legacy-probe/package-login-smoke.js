@@ -49,13 +49,18 @@ async function main() {
       { key: "c_user", value: "123456789" },
       { key: "xs", value: "test-session-cookie" }
     ];
+    let invocation;
+    let timeout;
+    const callbackPromise = new Promise(resolve => {
+      invocation = fca.login({ appState }, { proxy: null }, error => resolve(error));
+      invocation.catch(() => {});
+    });
     const callbackError = await Promise.race([
-      new Promise(resolve => {
-        const invocation = fca.login({ appState }, { proxy: null }, error => resolve(error));
-        Promise.resolve(invocation).catch(resolve);
-      }),
-      new Promise((_, reject) => setTimeout(() => reject(new Error("Legacy login callback did not settle.")), 5000))
-    ]);
+      callbackPromise,
+      new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error("Legacy login callback did not settle.")), 5000);
+      })
+    ]).finally(() => clearTimeout(timeout));
 
     assert.equal(callbackError?.message, stopBeforeNetwork.message);
     assert.equal(getCalls, 1, "login should reach only the stubbed HTTP boundary");
