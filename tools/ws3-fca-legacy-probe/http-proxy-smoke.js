@@ -60,21 +60,35 @@ async function main() {
   const proxyUrl = "http://127.0.0.1:" + proxyPort;
   const targetUrl = "http://127.0.0.1:" + targetPort + "/probe";
   const agent = new HttpsProxyAgent(proxyUrl, { keepAlive: true });
+  let socketEvents = 0;
+  let callbackCalls = 0;
+  const originalCallback = agent.callback;
+  if (typeof originalCallback === "function") {
+    agent.callback = function smokeCallback(...args) {
+      callbackCalls++;
+      return originalCallback.apply(this, args);
+    };
+  }
   const originalAddRequest = agent.addRequest;
   agent.addRequest = function trackSmokeSocket(req, options) {
-    req.once("socket", socket => usage.trackSocket(socket));
+    addRequestCalls++;
+    req.once("socket", socket => { socketEvents++; usage.trackSocket(socket); });
     return originalAddRequest.call(this, req, options);
   };
+  let addRequestCalls = 0;
   usage.instrumentAgent(agent);
   const client = request.defaults({ agent, proxy: false });
 
   try {
-    const response = await new Promise((resolve, reject) => {
+    const responsePromise = new Promise((resolve, reject) => {
       client.get(targetUrl, { timeout: 5000, headers: { connection: "keep-alive" } }, (error, res, body) => {
         if (error) return reject(error);
         resolve({ statusCode: res.statusCode, body });
       });
     });
+    await new Promise(resolve => setTimeout(resolve, 100));
+    usage.sampleSockets();
+    const response = await responsePromise;
     usage.sampleSockets();
     const status = usage.getStatus();
 
@@ -85,7 +99,8 @@ async function main() {
       throw new Error("HTTP request did not traverse exactly one local CONNECT proxy.");
     }
     if (status.used_bytes <= 0) {
-      throw new Error("Instrumented proxy socket did not contribute bytes to messengerProxyUsage.");
+      throw new Error("Instrumented proxy socket did not contribute bytes to messengerProxyUsage. " +
+        JSON.stringify({ proxyConnects, targetRequests, socketEvents, callbackCalls, addRequestCalls, status }));
     }
 
     await usage.flushUsage();
