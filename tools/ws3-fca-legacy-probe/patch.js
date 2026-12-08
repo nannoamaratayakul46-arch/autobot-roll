@@ -84,6 +84,29 @@ if (!indexSource.includes(marker)) {
     "    },"
   ].join("\n");
   indexSource = replaceExactly(indexSource, oldProxyHandler, newProxyHandler, "proxy option handler");
+
+  const legacySendSource = read("src/sendMessage.js");
+  if (
+    !legacySendSource.includes("function sendMessage(msg, threadID, callback, replyToMessage, isGroup)") ||
+    !legacySendSource.includes("if (!callback)") ||
+    !legacySendSource.includes("return returnPromise;") ||
+    !legacySendSource.includes("sendContent(form, threadID, !isGroup, messageAndOTID, callback);")
+  ) {
+    throw new Error("[legacy-fca-patch] The verified callback/Promise send contract changed; refusing to install the send adapter.");
+  }
+  const oldApiRegistration = "    api.addFunctions(`${__dirname}/src`);\n    api.listen = api.listenMqtt;";
+  const newApiRegistration = [
+    "    api.addFunctions(`${__dirname}/src`);",
+    "    // ECLIPSE_WS3_FCA_LEGACY_SEND_ADAPTER_V1",
+    "    const legacySendMessage = api.sendMessage;",
+    "    if (typeof legacySendMessage !== \"function\") throw new Error(\"Legacy Messenger sendMessage API is unavailable.\");",
+    "    api.sendMessage = function eclipseLegacyPromiseSendAdapter(message, threadID, replyToMessageID, isSingleUser) {",
+    "      const legacyIsGroup = typeof isSingleUser === \"boolean\" ? !isSingleUser : undefined;",
+    "      return legacySendMessage.call(api, message, threadID, undefined, replyToMessageID, legacyIsGroup);",
+    "    };",
+    "    api.listen = api.listenMqtt;"
+  ].join("\n");
+  indexSource = replaceExactly(indexSource, oldApiRegistration, newApiRegistration, "legacy Promise send adapter seam");
   indexSource = indexSource.replace(
     "module.exports = {",
     "// " + marker + "\nmodule.exports = {"
