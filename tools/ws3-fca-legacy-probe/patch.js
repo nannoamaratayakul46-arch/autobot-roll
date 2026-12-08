@@ -53,8 +53,10 @@ if (!indexSource.includes(marker)) {
     "    cookie = cookie.appState;",
     "  }",
     "  options = options || {};",
-    "  if (process.env.ECLIPSE_MESSENGER_PROXY_MODE === \"direct\") {",
-    "    // Direct egress is permitted only through the explicit dashboard mode.",
+    "  const eclipseExplicitDirectMode = (Object.prototype.hasOwnProperty.call(options, \"proxy\") && options.proxy === null) || process.env.ECLIPSE_MESSENGER_PROXY_MODE === \"direct\";",
+    "  globalOptions.__eclipseExplicitDirect = eclipseExplicitDirectMode;",
+    "  if (eclipseExplicitDirectMode) {",
+    "    // A null proxy from getMessengerProxyUrl() means the dashboard explicitly selected direct mode.",
     "    options = { ...options, proxy: undefined };",
     "  } else if (typeof options.proxy !== \"string\" || !options.proxy.trim()) {",
     "    throw new Error(\"Messenger proxy is required; refusing an implicit direct-network fallback.\");",
@@ -76,11 +78,11 @@ if (!indexSource.includes(marker)) {
   const newProxyHandler = [
     "    proxy: (value) => {",
     "      if (typeof value !== \"string\" || !value.trim()) {",
-    "        if (process.env.ECLIPSE_MESSENGER_PROXY_MODE !== \"direct\") {",
+    "        if (globalOptions.__eclipseExplicitDirect !== true && process.env.ECLIPSE_MESSENGER_PROXY_MODE !== \"direct\") {",
     "          throw new Error(\"Messenger proxy is required; refusing an implicit direct-network fallback.\");",
     "        }",
     "        delete globalOptions.proxy;",
-    "        utils.setProxy(undefined);",
+    "        utils.setProxy(undefined, globalOptions.__eclipseExplicitDirect === true);",
     "      } else {",
     "        utils.setProxy(value);",
     "        globalOptions.proxy = value;",
@@ -154,7 +156,7 @@ if (!indexSource.includes(marker)) {
 let utilsSource = read("utils.js");
 if (!utilsSource.includes(marker)) {
   const oldSetProxy = [
-    "function setProxy(proxy) {",
+    "function setProxy(proxy, allowDirect) {",
     "  request = require(\"request\").defaults({",
     "    jar: true,",
     "    ...(proxy && {",
@@ -167,7 +169,7 @@ if (!utilsSource.includes(marker)) {
   const newSetProxy = [
     "function setProxy(proxy) {",
     "  if (typeof proxy !== \"string\" || !proxy.trim()) {",
-    "    if (process.env.ECLIPSE_MESSENGER_PROXY_MODE !== \"direct\") {",
+    "    if (allowDirect !== true && process.env.ECLIPSE_MESSENGER_PROXY_MODE !== \"direct\") {",
     "      throw new Error(\"Messenger proxy is required; refusing direct HTTP transport.\");",
     "    }",
     "    request = require(\"request\").defaults({ jar: true, proxy: false });",
@@ -234,7 +236,7 @@ if (!mqttSource.includes(marker)) {
     "      return originalAddRequest.call(this, req, requestOptions);",
     "    };",
     "    options.wsOptions.agent = eclipseProxyUsage.instrumentAgent(agent);",
-    "  } else if (process.env.ECLIPSE_MESSENGER_PROXY_MODE !== \"direct\") {",
+    "  } else if (ctx.globalOptions.__eclipseExplicitDirect !== true && process.env.ECLIPSE_MESSENGER_PROXY_MODE !== \"direct\") {",
     "    throw new Error(\"Messenger MQTT proxy is required; refusing direct WebSocket transport.\");",
     "  }"
   ].join("\n");
