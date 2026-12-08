@@ -61,6 +61,7 @@ async function main() {
   const targetUrl = "http://127.0.0.1:" + targetPort + "/probe";
   const agent = new HttpsProxyAgent(proxyUrl, { keepAlive: true });
   let socketEvents = 0;
+  let trackedSocket = null;
   let callbackCalls = 0;
   const originalCallback = agent.callback;
   if (typeof originalCallback === "function") {
@@ -72,7 +73,7 @@ async function main() {
   const originalAddRequest = agent.addRequest;
   agent.addRequest = function trackSmokeSocket(req, options) {
     addRequestCalls++;
-    req.once("socket", socket => { socketEvents++; usage.trackSocket(socket); });
+    req.once("socket", socket => { socketEvents++; trackedSocket = socket; usage.trackSocket(socket); });
     return originalAddRequest.call(this, req, options);
   };
   let addRequestCalls = 0;
@@ -87,6 +88,12 @@ async function main() {
       });
     });
     await new Promise(resolve => setTimeout(resolve, 100));
+    const socketBeforeSample = trackedSocket && {
+      destroyed: trackedSocket.destroyed,
+      bytesRead: trackedSocket.bytesRead,
+      bytesWritten: trackedSocket.bytesWritten,
+      constructor: trackedSocket.constructor?.name
+    };
     usage.sampleSockets();
     const response = await responsePromise;
     usage.sampleSockets();
@@ -100,7 +107,7 @@ async function main() {
     }
     if (status.used_bytes <= 0) {
       throw new Error("Instrumented proxy socket did not contribute bytes to messengerProxyUsage. " +
-        JSON.stringify({ proxyConnects, targetRequests, socketEvents, callbackCalls, addRequestCalls, status }));
+        JSON.stringify({ proxyConnects, targetRequests, socketEvents, callbackCalls, addRequestCalls, socketBeforeSample, socketAfterSample: trackedSocket && { destroyed: trackedSocket.destroyed, bytesRead: trackedSocket.bytesRead, bytesWritten: trackedSocket.bytesWritten }, status }));
     }
 
     await usage.flushUsage();
