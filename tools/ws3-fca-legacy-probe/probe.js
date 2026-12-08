@@ -99,7 +99,7 @@ if (!fs.existsSync(packageRoot)) {
       sourceSections: [],
       sourceWindows: [],
       transportImports: [],
-      legacyProxyPatch: { loginGuard: false, httpGuard: false, mqttGuard: false, httpMeter: false, mqttMeter: false, sendAdapter: false },
+      legacyProxyPatch: { loginGuard: false, loginInputAdapter: false, httpGuard: false, mqttGuard: false, httpMeter: false, mqttMeter: false, sendAdapter: false },
       functionSignatures: [],
       staticOnly: true,
       loginInvoked: false,
@@ -133,6 +133,9 @@ if (!fs.existsSync(packageRoot)) {
         findings.legacyProxyPatch.loginGuard =
           source.includes("ECLIPSE_WS3_FCA_LEGACY_FAIL_CLOSED_PROXY_V1") &&
           source.includes("typeof options.proxy !== \"string\" || !options.proxy.trim()");
+        findings.legacyProxyPatch.loginInputAdapter =
+          source.includes("Array.isArray(cookie.appState)") &&
+          source.includes("cookie = cookie.appState");
         findings.legacyProxyPatch.sendAdapter =
           source.includes("ECLIPSE_WS3_FCA_LEGACY_SEND_ADAPTER_V1") &&
           source.includes("legacySendMessage.call(api, message, threadID, undefined, replyToMessageID, legacyIsGroup)") &&
