@@ -89,7 +89,7 @@ The strengthened readiness tests assert the current package-lock pin, login cred
 
 ## Isolated package probe
 
-A CI-only static probe now installs the exact `ws3-fca@2.0.1` release into `tools/ws3-fca-legacy-probe/.install`, outside the production dependency tree. The install uses `--ignore-scripts`, and the probe:
+A CI-only static probe now installs the exact `ws3-fca@2.0.1` release into `tools/ws3-fca-legacy-probe/.install`, outside the production dependency tree. The exact npm tarball is fetched with `npm pack --ignore-scripts` and extracted into the isolated probe directory; no dependency installation or lifecycle script is run. The probe:
 
 - verifies the exact package name/version and resolves its declared entry point;
 - parses package JavaScript source without requiring or executing the package;
@@ -99,7 +99,7 @@ A CI-only static probe now installs the exact `ws3-fca@2.0.1` release into `tool
 
 This is a source/API reconnaissance step only. A clean static probe does **not** prove that proxy routing is safe, that callbacks deliver messages, or that the package is suitable for production. It is intentionally incapable of authenticating to Facebook. If the probe finds that the old release has no enforceable proxy seam, that is a no-go for the current Render deployment rather than a reason to bypass the 3.5.2 proxy controls.
 
-The probe's CI workflow is `.github/workflows/ws3-fca-legacy-probe.yml`. The package is installed with lifecycle scripts disabled and only in the temporary probe directory.
+The probe's CI workflow is `.github/workflows/ws3-fca-legacy-probe.yml`. The package tarball is inspected with lifecycle scripts disabled and only in the temporary probe directory.
 
 ## Public package-history references
 
