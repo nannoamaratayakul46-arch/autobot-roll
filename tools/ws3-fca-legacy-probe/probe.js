@@ -45,10 +45,11 @@ if (!fs.existsSync(packageRoot)) {
       declaredEntry + ".cjs",
       path.join(declaredEntry, "index.js")
     ];
-    const entry = candidates.find(candidate =>
+    const resolvedEntry = candidates.find(candidate =>
       candidate.startsWith(packageRoot + path.sep) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()
     );
-    if (!entry) {
+    const entry = resolvedEntry || declaredEntry;
+    if (!resolvedEntry) {
       fail("Package main entry is missing or escapes the isolated package directory.");
     }
 
