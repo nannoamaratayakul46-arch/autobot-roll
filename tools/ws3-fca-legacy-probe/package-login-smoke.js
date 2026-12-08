@@ -3,11 +3,10 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
 
-const runtimeModules = path.resolve(
-  process.env.LEGACY_FCA_RUNTIME_MODULES ||
-  path.join(__dirname, ".install", "runtime", "node_modules")
+const packagePath = path.resolve(
+  process.env.LEGACY_FCA_PACKAGE_DIR ||
+  path.join(__dirname, ".install", "package")
 );
-const packagePath = path.join(runtimeModules, "ws3-fca");
 const fca = require(packagePath);
 const utils = require(path.join(packagePath, "utils.js"));
 
