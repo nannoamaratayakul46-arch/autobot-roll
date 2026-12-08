@@ -1,0 +1,33 @@
+name: ws3-fca 2.0.1 isolated legacy probe
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/messenger-fca-engine-selector]
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-legacy-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Install ws3-fca 2.0.1 into an isolated probe directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe_dir="$GITHUB_WORKSPACE/tools/ws3-fca-legacy-probe/.install"
+          mkdir -p "$probe_dir"
+          npm install --prefix "$probe_dir" --ignore-scripts --no-audit --no-fund --no-save --package-lock=false ws3-fca@2.0.1
+      - name: Inspect package source without executing login or network code
+        env:
+          LEGACY_FCA_PROBE_DIR: ${{ github.workspace }}/tools/ws3-fca-legacy-probe/.install/node_modules/ws3-fca
+        run: node tools/ws3-fca-legacy-probe/probe.js
