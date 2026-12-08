@@ -9,7 +9,7 @@ This document is the acceptance gate for evaluating the historical 2.0.1 engine.
 | Surface | Historical 2.0.1 behavior | Current 3.5.2 integration | Required work |
 |---|---|---|---|
 | Login credentials | The historical bot passed the app-state array directly to `login(input, options, callback)`. | Current code passes `{ appState: loginInput }` and observes both callback and Promise failure. | Implement and test a version-specific login adapter; test malformed and expired sessions. |
-| Proxy | Proxy support was added in the 3.0.0 release line; 2.0.1 predates that feature. | Current login requires a verified proxy and the MQTT transport is patched to use the root pinned proxy agent. | **Hard blocker:** prove every HTTP and MQTT connection can be routed through the configured proxy without bypass. If this cannot be done safely, 2.0.1 cannot be offered on this Render service. |
+| Proxy | The actual 2.0.1 tarball contains proxy hooks in `index.js`/`utils.js` and an `HttpsProxyAgent` path in `src/listenMqtt.js`. | Current login requires a verified proxy; HTTP and MQTT transports are patched to use the root pinned proxy agent and usage accounting. | **Unresolved:** trace every HTTP helper, upload, and MQTT socket from configuration to socket creation; prove missing/failed proxy settings cannot fall back to direct egress; preserve root usage accounting and hard-stop behavior. |
 | Message send | The 2.0.1 API used callback-style `sendMessage(message, threadID[, callback][, messageID])`. | Current adapter calls the 3.5.2 Promise signature and preserves the Traffic Governor callback bridge. | Build a dedicated legacy send adapter and verify text, reply, attachment, private and group delivery semantics. |
 | Group operations | Historical method names/signatures differ from the current adapter surface. | Current code uses 3.5.2-specific `gcname`, `nickname`, `gcmember`, and `gcrule` paths with verification. | Verify every operation independently; unsupported operations must fail closed and be hidden/disabled in the UI. |
 | Listener lifecycle | Historical login/listener is callback-oriented. | Current runtime has one-listener, watchdog, reconnect and shutdown invariants. | Prove attach, stop, reconnect, duplicate prevention and cleanup under repeated failures. |
@@ -80,7 +80,7 @@ These seams are coupled: changing only the package version or adding a dashboard
 
 ## Current decision
 
-**Do not expose or enable `ws3-fca@2.0.1` on the current Render runtime.** The current 2.0.1 package predates the proxy support used by this deployment, and no isolated transport adapter has yet demonstrated that every HTTP, upload, and MQTT connection is forced through the configured proxy with fail-closed behavior.
+**Do not expose or enable `ws3-fca@2.0.1` on the current Render runtime yet.** The isolated source probe confirms that 2.0.1 has proxy-related configuration and an MQTT `HttpsProxyAgent` path. That corrects the earlier assumption that the package has no proxy support. However, the probe has not yet established whether every HTTP request, upload, and MQTT socket uses the configured proxy, whether an absent/failed proxy can fall back to direct egress, or whether the current root proxy usage accounting and hard-stop protections can be retained.
 
 The safe next implementation step is an isolated compatibility prototype and test harness—not a production engine selector. It must establish package isolation, transport interception/proxy containment, callback-to-Promise adaptation, and the required feature API surface before any runtime wiring is considered. If complete proxy containment cannot be demonstrated without modifying or bypassing the existing security controls, the legacy engine is not a supported option for this Render deployment.
 
@@ -99,11 +99,11 @@ A CI-only static probe now installs the exact `ws3-fca@2.0.1` release into `tool
 
 This is a source/API reconnaissance step only. A clean static probe does **not** prove that proxy routing is safe, that callbacks deliver messages, or that the package is suitable for production. It is intentionally incapable of authenticating to Facebook. If the probe finds that the old release has no enforceable proxy seam, that is a no-go for the current Render deployment rather than a reason to bypass the 3.5.2 proxy controls.
 
-The probe's CI workflow is `.github/workflows/ws3-fca-legacy-probe.yml`. The package tarball is inspected with lifecycle scripts disabled and only in the temporary probe directory.
+The probe's CI workflow is `.github/workflows/ws3-fca-legacy-probe.yml`. The package tarball is inspected with lifecycle scripts disabled and only in the temporary probe directory. The first run passed: the exact 2.0.1 tarball contained 79 JavaScript files with no syntax errors, plus proxy hooks in `index.js`/`utils.js` and an MQTT `HttpsProxyAgent` path in `src/listenMqtt.js`. The next run expands the report to include the HTTP helper and upload transport source contexts.
 
 ## Public package-history references
 
 - [npm release comparison: ws3-fca 2.0.1 to 3.0.0](https://my.diffend.io/npm/ws3-fca/2.0.1/3.0.0)
 - [npm release comparison: ws3-fca 2.0.1 to 3.1.0](https://my.diffend.io/npm/ws3-fca/2.0.1/3.1.0)
 
-These release comparisons document the later addition of proxy support and the change in the documented messaging API. The exact installed 2.0.1 source probe is the next evidence step; release notes alone are not a substitute for auditing its transport code.
+These release comparisons are useful historical context, but the direct 2.0.1 tarball probe found proxy hooks already present in that package. Treat source-level coverage—not release-note wording—as authoritative for the next compatibility decision.
