@@ -110,9 +110,14 @@ A CI-only prototype now applies a source-verified patch to the extracted 2.0.1 t
 - The MQTT listener validates the proxy URL, checks the same usage meter, and instruments the root `HttpsProxyAgent`; an absent proxy is rejected unless explicit direct mode is active.
 - The patch refuses package/version drift and source-seam drift. The post-patch probe parses all package JavaScript and asserts that login, HTTP, MQTT, and both metering guards are present.
 
-The isolated workflow passed this patch and static validation: the exact 2.0.1 package was patched in the temporary directory, all 79 JavaScript files parsed, and all five proxy-guard/meter assertions were true. It did not load the package, invoke login, open sockets, or send messages.
+The isolated workflow now passes these checks:
 
-**This is a patch prototype, not production approval.** The request-library custom-agent behavior, CONNECT tunneling, live socket accounting, MQTT reconnect/stop behavior, and callback compatibility still need deterministic isolated transport tests. In particular, static presence of `instrumentAgent()` is not proof that every HTTP/upload and MQTT socket is counted at runtime. Do not wire this patch into the production postinstall or expose a selector until those tests pass.
+- The exact 2.0.1 tarball is patched only under the temporary probe directory; all 79 JavaScript files parse, and login/HTTP/MQTT fail-closed plus metering assertions are true.
+- An isolated local HTTP CONNECT test uses the package's resolved `request@2.88.2` dependency with the root `https-proxy-agent@5.0.1`. One request reached the local target through exactly one proxy tunnel, and the usage meter accounted for 74 bytes.
+- An isolated local secure-WebSocket test uses the package's resolved `websocket-stream@5.5.2` dependency with the same proxy-agent version. One ping/pong exchange traversed exactly one CONNECT tunnel, and the usage meter accounted for 388 bytes.
+- Both tests ran against local loopback servers; no Facebook login, Messenger session, or real message delivery was used.
+
+**This remains a compatibility prototype, not production approval.** The tests validate the transport libraries and socket-meter bridge in isolation, while the exact patched package source is only syntax-parsed—not loaded and exercised end to end. Still outstanding are executing the patched package with stubbed dependencies, verifying every legacy HTTP/upload call site uses the configured request client, testing MQTT reconnect/stop cleanup, callback-to-Promise send adaptation, group/command compatibility, and controlled account delivery/performance. Do not wire this patch into production postinstall or expose a selector until those tests pass.
 
 ## Public package-history references
 
