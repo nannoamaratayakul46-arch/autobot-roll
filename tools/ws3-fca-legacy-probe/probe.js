@@ -63,6 +63,7 @@ if (!fs.existsSync(packageRoot)) {
       apiMarkers: [],
       proxyMarkers: [],
       transportMarkers: [],
+      transportEvidence: [],
       staticOnly: true,
       loginInvoked: false,
       networkOpened: false
@@ -110,6 +111,25 @@ if (!fs.existsSync(packageRoot)) {
       }
       for (const [name, pattern] of transportPatterns) {
         if (pattern.test(source) && !findings.transportMarkers.includes(name)) findings.transportMarkers.push(name);
+      }
+      const evidenceFiles = new Set([
+        "index.js", "utils.js", "listenMqtt.js", "httpGet.js",
+        "httpPost.js", "httpPostFormData.js", "sendMessage.js", "uploadAttachment.js"
+      ]);
+      if (evidenceFiles.has(path.basename(file))) {
+        const lines = source.split(/\\r?\\n/);
+        for (let index = 0; index < lines.length; index++) {
+          if (/proxy|https?agent|axios|request\\s*\\(|globalOptions|mqtt\\.connect|websocket/i.test(lines[index])) {
+            const start = Math.max(0, index - 2);
+            const end = Math.min(lines.length, index + 3);
+            findings.transportEvidence.push({
+              file: relative,
+              startLine: start + 1,
+              context: lines.slice(start, end).map(line => line.slice(0, 220))
+            });
+            if (findings.transportEvidence.length >= 60) break;
+          }
+        }
       }
     }
 
