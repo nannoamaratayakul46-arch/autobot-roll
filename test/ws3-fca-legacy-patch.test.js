@@ -29,6 +29,7 @@ test("legacy proxy prototype is isolated and refuses package drift", () => {
   assert.match(workflow, /Apply fail-closed proxy patch to isolated legacy package/);
   assert.match(workflow, /tools\/ws3-fca-legacy-probe\/patch\.js/);
   assert.match(workflow, /tools\/ws3-fca-legacy-probe\/api-adapter-smoke\.js/);
+  assert.match(workflow, /tools\/ws3-fca-legacy-probe\/login-adapter-smoke\.js/);
   assert.doesNotMatch(patch, /require\s*\(\s*packageRoot\s*\)/);
   assert.doesNotMatch(patch, /\.login\s*\(/);
 });
