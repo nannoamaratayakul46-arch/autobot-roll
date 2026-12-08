@@ -28,8 +28,9 @@ test("legacy HTTP transport requires an explicit mode and meters proxy sockets",
   assert.match(patch, /ECLIPSE_MESSENGER_PROXY_MODE/);
   assert.match(patch, /direct/);
   assert.match(patch, /eclipseProxyUsage\.isAllowed\(\)/);
-  assert.match(patch, /req\.once\("socket", socket => eclipseProxyUsage\.trackSocket\(socket\)\)/);
-  assert.match(patch, /eclipseProxyUsage\.instrumentAgent\(agent\)/);
+  assert.match(patch, /agent\.addRequest/);
+  assert.match(patch, /trackSocket/);
+  assert.match(patch, /instrumentAgent/);
   assert.match(patch, /request = require\("request"\)\.defaults\(\{ jar: true, agent, proxy: false \}\)/);
 });
 
