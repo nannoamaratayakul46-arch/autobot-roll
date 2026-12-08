@@ -115,6 +115,7 @@ A CI-only prototype now applies a source-verified patch to the extracted 2.0.1 t
 The isolated workflow now passes these checks:
 
 - The exact 2.0.1 tarball is patched only under the temporary probe directory; all 79 JavaScript files parse, and login/HTTP/MQTT fail-closed plus metering assertions are true.
+- The generated login guard passes stub tests for the current `{ appState: [...] }` shape, proxy-required mode, dashboard `null` direct mode, environment direct override, and malformed input rejection. It does not invoke package login.
 - The generated send/group adapter block executes against stub APIs: Promise send signature and private/group inversion, sequential member add/remove, admin promote/demote mapping, and invalid action rejection all pass. No package login or external network is used in this test.
 - An isolated local HTTP CONNECT test uses the package's resolved `request@2.88.2` dependency with the root `https-proxy-agent@5.0.1`. One request reached the local target through exactly one proxy tunnel, and the usage meter accounted for 74 bytes.
 - An isolated local secure-WebSocket test uses the package's resolved `websocket-stream@5.5.2` dependency with the same proxy-agent version. One ping/pong exchange traversed exactly one CONNECT tunnel, and the usage meter accounted for 388 bytes.
