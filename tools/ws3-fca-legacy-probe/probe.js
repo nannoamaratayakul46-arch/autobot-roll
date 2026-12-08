@@ -15,8 +15,9 @@ const packageRoot = path.resolve(
 function extractBraceBlock(source, anchorPattern) {
   const match = anchorPattern.exec(source);
   if (!match) return null;
-  const open = source.indexOf("{", match.index + match[0].length);
-  if (open < 0) return null;
+  const bodyMarker = source.indexOf(") {", match.index + match[0].length);
+  if (bodyMarker < 0) return null;
+  const open = bodyMarker + 2;
   let depth = 0;
   let quote = null;
   let lineComment = false;
@@ -161,8 +162,6 @@ if (!fs.existsSync(packageRoot)) {
         ["loginHelper", /(?:async\s+)?function\s+loginHelper\s*\(/],
         ["setProxy", /(?:async\s+)?function\s+setProxy\s*\(/],
         ["listenMqtt", /(?:async\s+)?function\s+listenMqtt\s*\(/],
-        ["mqttConnect", /(?:mqtt\.)?connect\s*\(/],
-        ["websocketConstruction", /new\s+WebSocket\s*\(/]
       ];
       for (const [label, pattern] of sourceAnchors) {
         const block = extractBraceBlock(source, pattern);
