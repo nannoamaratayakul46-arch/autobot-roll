@@ -67,6 +67,8 @@ test("legacy package probe is isolated, static-only, and cannot start a Messenge
   assert.match(workflow, /\.install\/package/);
   assert.match(probe, /Static-only inspection/);
   assert.match(probe, /new vm\.Script\(source/);
+  assert.match(probe, /functionSignatures:\s*\[\]/);
+  assert.match(probe, /signaturePattern/);
   assert.doesNotMatch(probe, /require\s*\(\s*["']ws3-fca["']\s*\)/);
   assert.doesNotMatch(probe, /\.login\s*\(/);
   assert.match(probe, /networkOpened:\s*false/);
