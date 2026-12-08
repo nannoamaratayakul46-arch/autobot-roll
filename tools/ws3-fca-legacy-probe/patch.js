@@ -98,9 +98,42 @@ if (!indexSource.includes(marker)) {
   ) {
     throw new Error("[legacy-fca-patch] The verified callback/Promise send contract changed; refusing to install the send adapter.");
   }
+  const addMemberSource = read("src/addUserToGroup.js");
+  const removeMemberSource = read("src/removeUserFromGroup.js");
+  const adminSource = read("src/changeAdminStatus.js");
+  if (
+    !addMemberSource.includes("function addUserToGroup(userID, threadID, callback)") ||
+    !addMemberSource.includes("return returnPromise;") ||
+    !removeMemberSource.includes("function removeUserFromGroup(userID, threadID, callback)") ||
+    !removeMemberSource.includes("return returnPromise;") ||
+    !adminSource.includes("function changeAdminStatus(threadID, adminIDs, adminStatus, callback)") ||
+    !adminSource.includes("return returnPromise;")
+  ) {
+    throw new Error("[legacy-fca-patch] Legacy group operation signatures changed; refusing the group adapter.");
+  }
   const oldApiRegistration = "    api.addFunctions(`${__dirname}/src`);\n    api.listen = api.listenMqtt;";
   const newApiRegistration = [
     "    api.addFunctions(`${__dirname}/src`);",
+    "    // ECLIPSE_WS3_FCA_LEGACY_GROUP_ADAPTERS_V1",
+    "    if (typeof api.gcmember !== \"function\" && typeof api.addUserToGroup === \"function\" && typeof api.removeUserFromGroup === \"function\") {",
+    "      api.gcmember = async function eclipseLegacyGroupMemberAdapter(action, userIDs, threadID) {",
+    "        const normalizedAction = String(action || \"\").toLowerCase();",
+    "        if (normalizedAction !== \"add\" && normalizedAction !== \"remove\") throw new TypeError(\"Group membership action must be add or remove.\");",
+    "        const ids = Array.isArray(userIDs) ? userIDs : [userIDs];",
+    "        if (!ids.length || ids.some(id => id == null || String(id).trim() === \"\")) throw new TypeError(\"At least one valid group member ID is required.\");",
+    "        const method = normalizedAction === \"add\" ? api.addUserToGroup : api.removeUserFromGroup;",
+    "        const results = [];",
+    "        for (const id of ids) results.push(await method.call(api, String(id), String(threadID)));",
+    "        return { action: normalizedAction, userIDs: ids.map(String), threadID: String(threadID), results };",
+    "      };",
+    "    }",
+    "    if (typeof api.gcrule !== \"function\" && typeof api.changeAdminStatus === \"function\") {",
+    "      api.gcrule = function eclipseLegacyGroupAdminAdapter(rule, userID, threadID) {",
+    "        const normalizedRule = String(rule || \"\").toLowerCase();",
+    "        if (normalizedRule !== \"admin\" && normalizedRule !== \"unadmin\") throw new TypeError(\"Group-admin rule must be admin or unadmin.\");",
+    "        return api.changeAdminStatus(String(threadID), [String(userID)], normalizedRule === \"admin\");",
+    "      };",
+    "    }",
     "    // ECLIPSE_WS3_FCA_LEGACY_SEND_ADAPTER_V1",
     "    const legacySendMessage = api.sendMessage;",
     "    if (typeof legacySendMessage !== \"function\") throw new Error(\"Legacy Messenger sendMessage API is unavailable.\");",
