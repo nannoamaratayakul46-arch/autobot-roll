@@ -15,6 +15,9 @@ test("legacy proxy prototype is isolated and refuses package drift", () => {
   assert.match(patch, /metadata\.name !== "ws3-fca" \|\| metadata\.version !== "2\.0\.1"/);
   assert.match(patch, /messengerProxyUsage\.js/);
   assert.match(patch, /replaceExactly/);
+  assert.match(patch, /ECLIPSE_WS3_FCA_LEGACY_SEND_ADAPTER_V1/);
+  assert.match(patch, /legacySendMessage\.call\(api, message, threadID, undefined, replyToMessageID, legacyIsGroup\)/);
+  assert.match(patch, /typeof isSingleUser === \\"boolean\\" \? !isSingleUser : undefined/);
   assert.match(patch, /node:vm/);
   assert.match(workflow, /Apply fail-closed proxy patch to isolated legacy package/);
   assert.match(workflow, /tools\/ws3-fca-legacy-probe\/patch\.js/);
@@ -52,5 +55,6 @@ test("legacy probe fails unless all patched transport and metering guards are pr
   assert.match(probe, /mqttGuard/);
   assert.match(probe, /httpMeter/);
   assert.match(probe, /mqttMeter/);
+  assert.match(probe, /sendAdapter/);
   assert.match(probe, /did not prove every login, HTTP, MQTT, and usage-meter guard/);
 });
