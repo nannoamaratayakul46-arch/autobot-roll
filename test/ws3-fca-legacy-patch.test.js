@@ -20,6 +20,8 @@ test("legacy proxy prototype is isolated and refuses package drift", () => {
   assert.match(patch, /api\.gcmember = async function eclipseLegacyGroupMemberAdapter/);
   assert.match(patch, /api\.gcrule = function eclipseLegacyGroupAdminAdapter/);
   assert.match(patch, /Array\.isArray\(cookie\.appState\)/);
+  assert.match(patch, /options\.proxy === null/);
+  assert.match(patch, /globalOptions\.__eclipseExplicitDirect/);
   assert.match(patch, /cookie = cookie\.appState/);
   assert.match(patch, /legacySendMessage\.call\(api, message, threadID, undefined, replyToMessageID, legacyIsGroup\)/);
   assert.match(patch, /typeof isSingleUser === \\"boolean\\" \? !isSingleUser : undefined/);
@@ -59,6 +61,7 @@ test("legacy probe fails unless all patched transport and metering guards are pr
   assert.match(probe, /legacyProxyPatch/);
   assert.match(probe, /loginGuard/);
   assert.match(probe, /loginInputAdapter/);
+  assert.match(probe, /explicitDirectMode/);
   assert.match(probe, /httpGuard/);
   assert.match(probe, /mqttGuard/);
   assert.match(probe, /httpMeter/);
