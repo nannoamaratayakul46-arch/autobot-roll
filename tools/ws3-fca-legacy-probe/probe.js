@@ -99,7 +99,7 @@ if (!fs.existsSync(packageRoot)) {
       sourceSections: [],
       sourceWindows: [],
       transportImports: [],
-      legacyProxyPatch: { loginGuard: false, loginInputAdapter: false, httpGuard: false, mqttGuard: false, httpMeter: false, mqttMeter: false, sendAdapter: false, groupMemberAdapter: false, groupAdminAdapter: false },
+      legacyProxyPatch: { loginGuard: false, loginInputAdapter: false, explicitDirectMode: false, httpGuard: false, mqttGuard: false, httpMeter: false, mqttMeter: false, sendAdapter: false, groupMemberAdapter: false, groupAdminAdapter: false },
       functionSignatures: [],
       staticOnly: true,
       loginInvoked: false,
@@ -133,6 +133,9 @@ if (!fs.existsSync(packageRoot)) {
         findings.legacyProxyPatch.loginGuard =
           source.includes("ECLIPSE_WS3_FCA_LEGACY_FAIL_CLOSED_PROXY_V1") &&
           source.includes("typeof options.proxy !== \"string\" || !options.proxy.trim()");
+        findings.legacyProxyPatch.explicitDirectMode =
+          source.includes("options.proxy === null") &&
+          source.includes("globalOptions.__eclipseExplicitDirect = eclipseExplicitDirectMode");
         findings.legacyProxyPatch.loginInputAdapter =
           source.includes("Array.isArray(cookie.appState)") &&
           source.includes("cookie = cookie.appState");
@@ -152,6 +155,7 @@ if (!fs.existsSync(packageRoot)) {
       if (relative === "utils.js") {
         findings.legacyProxyPatch.httpGuard =
           source.includes("Messenger proxy is required; refusing direct HTTP transport.") &&
+          source.includes("allowDirect !== true") &&
           source.includes("proxy: false");
         findings.legacyProxyPatch.httpMeter =
           source.includes("eclipseProxyUsage.isAllowed()") &&
@@ -160,7 +164,8 @@ if (!fs.existsSync(packageRoot)) {
       }
       if (relative === path.join("src", "listenMqtt.js")) {
         findings.legacyProxyPatch.mqttGuard =
-          source.includes("Messenger MQTT proxy is required; refusing direct WebSocket transport.");
+          source.includes("Messenger MQTT proxy is required; refusing direct WebSocket transport.") &&
+          source.includes("ctx.globalOptions.__eclipseExplicitDirect !== true");
         findings.legacyProxyPatch.mqttMeter =
           source.includes("eclipseProxyUsage.isAllowed()") &&
           source.includes("eclipseProxyUsage.instrumentAgent(agent)") &&
