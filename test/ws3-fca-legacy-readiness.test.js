@@ -39,7 +39,7 @@ test("the current send adapter requires the 3.5.2 Promise API, not the legacy ca
   const routing = read("messengerSendRouting.js");
   assert.match(routing, /ws3-fca 3\.5\.2 send API did not return a Promise/);
   assert.match(routing, /Promise\.resolve\(result\)/);
-  assert.match(read("docs/ws3-fca-3.5.2-compatibility.md"), /sendMessage\(message, threadID, replyToMessageID, isSingleUser\)/);
+  assert.match(read("docs/ws3-fca-3.5.2-compatibility.md"), /Standard `sendMessage` is called with/);
 });
 
 test("legacy engine cannot be selected before a verified compatibility implementation exists", () => {
@@ -51,7 +51,7 @@ test("legacy engine cannot be selected before a verified compatibility implement
 test("legacy readiness gate explicitly blocks selector exposure until proxy and delivery tests pass", () => {
   const readiness = read("docs/ws3-fca-2.0.1-legacy-engine-readiness.md");
   assert.match(readiness, /Unresolved:/);
-  assert.match(readiness, /2\.0\.1 has proxy-related configuration and an MQTT/);
+  assert.match(readiness, /proxy support exists/);
   assert.doesNotMatch(readiness, /2\.0\.1 package predates the proxy support/);
   assert.match(readiness, /does not silently fall back to direct Render egress/);
   assert.match(readiness, /No dashboard selector is exposed until the backend can enforce these rules/);
