@@ -58,7 +58,7 @@ async function main() {
   await api.gcrule("admin", "101", "group-1");
   await api.gcrule("unadmin", "101", "group-1");
 
-  assert.deepEqual(calls.filter(call => call[0] === "admin"), [
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.filter(call => call[0] === "admin"))), [
     ["admin", "group-1", ["101"], true],
     ["admin", "group-1", ["101"], false]
   ]);
