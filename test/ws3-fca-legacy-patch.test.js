@@ -16,6 +16,8 @@ test("legacy proxy prototype is isolated and refuses package drift", () => {
   assert.match(patch, /messengerProxyUsage\.js/);
   assert.match(patch, /replaceExactly/);
   assert.match(patch, /ECLIPSE_WS3_FCA_LEGACY_SEND_ADAPTER_V1/);
+  assert.match(patch, /Array\.isArray\(cookie\.appState\)/);
+  assert.match(patch, /cookie = cookie\.appState/);
   assert.match(patch, /legacySendMessage\.call\(api, message, threadID, undefined, replyToMessageID, legacyIsGroup\)/);
   assert.match(patch, /typeof isSingleUser === \\"boolean\\" \? !isSingleUser : undefined/);
   assert.match(patch, /node:vm/);
@@ -51,6 +53,7 @@ test("legacy probe fails unless all patched transport and metering guards are pr
   const probe = read("tools/ws3-fca-legacy-probe/probe.js");
   assert.match(probe, /legacyProxyPatch/);
   assert.match(probe, /loginGuard/);
+  assert.match(probe, /loginInputAdapter/);
   assert.match(probe, /httpGuard/);
   assert.match(probe, /mqttGuard/);
   assert.match(probe, /httpMeter/);
