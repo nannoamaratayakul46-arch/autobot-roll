@@ -102,7 +102,7 @@ if (!fs.existsSync(packageRoot)) {
       for (const [name, pattern] of apiPatterns) {
         if (pattern.test(source) && !findings.apiMarkers.includes(name)) findings.apiMarkers.push(name);
       }
-      const signaturePattern = /^\\s*(?:(?:async\\s+)?function\\s+(?:login|loginHelper|sendMessage|sendMessageMqtt|listenMqtt|setOptions|setTitle|changeNickname|changeGroupImage|addUserToGroup|removeUserFromGroup)\\s*\\([^\\n]*|(?:const|let|var)\\s+(?:login|sendMessage|sendMessageMqtt|listenMqtt)\\s*=\\s*(?:async\\s*)?\\([^\\n]*)/gim;
+      const signaturePattern = /^\s*(?:(?:async\s+)?function\s+(?:login|loginHelper|sendMessage|sendMessageMqtt|listenMqtt|setOptions|setTitle|changeNickname|changeGroupImage|addUserToGroup|removeUserFromGroup)\s*\([^\n]*|(?:const|let|var)\s+(?:login|sendMessage|sendMessageMqtt|listenMqtt)\s*=\s*(?:async\s*)?\([^\n]*)/gim;
       for (const match of source.matchAll(signaturePattern)) {
         findings.functionSignatures.push({ file: relative, signature: match[0].trim().slice(0, 240) });
         if (findings.functionSignatures.length >= 60) break;
