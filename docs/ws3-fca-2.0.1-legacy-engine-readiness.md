@@ -60,7 +60,7 @@ The legacy engine must pass all applicable tests before it can be enabled:
 ## Evidence sources
 
 - Repository history: the 2.0.1 implementation passed the app-state array directly to `login`; the current 3.5.2 implementation uses the `{ appState }` credential object and current proxy guard.
-- npm package release comparison: the 2.0.1 to 3.0.0 change adds the documented proxy-support feature and changes the messaging API surface.
+- npm package release comparison: the 2.0.1 to 3.0.0 diff changes the documented proxy feature and messaging API surface. The direct 2.0.1 tarball probe is more specific: it confirms partial HTTP/MQTT proxy hooks already exist, but their conditional behavior is not fail-closed.
 - Current repository compatibility audit: `docs/ws3-fca-3.5.2-compatibility.md` and `scripts/audit-ws3-fca-compat.js`.
 
 This document records a test plan and known blockers; it does not claim the 2.0.1 package has passed any live authentication, proxy, delivery, command, or performance test.
@@ -99,7 +99,7 @@ A CI-only static probe now installs the exact `ws3-fca@2.0.1` release into `tool
 
 This is a source/API reconnaissance step only. A clean static probe does **not** prove that proxy routing is safe, that callbacks deliver messages, or that the package is suitable for production. It is intentionally incapable of authenticating to Facebook. If the probe finds that the old release has no enforceable proxy seam, that is a no-go for the current Render deployment rather than a reason to bypass the 3.5.2 proxy controls.
 
-The probe's CI workflow is `.github/workflows/ws3-fca-legacy-probe.yml`. The package tarball is inspected with lifecycle scripts disabled and only in the temporary probe directory. The first run passed: the exact 2.0.1 tarball contained 79 JavaScript files with no syntax errors. The expanded source report confirms `index.js` and `utils.js` configure HTTP proxying through the `request` package only when a proxy value exists, while `src/listenMqtt.js` attaches `HttpsProxyAgent` only when `globalOptions.proxy` is defined. This leaves a direct-transport path when the proxy is absent, and neither path is wired to the bot’s root proxy-usage instrumentation.
+The probe's CI workflow is `.github/workflows/ws3-fca-legacy-probe.yml`. The package tarball is inspected with lifecycle scripts disabled and only in the temporary probe directory. The first run passed: the exact 2.0.1 tarball contained 79 JavaScript files with no syntax errors. The expanded source report confirms `index.js` and `utils.js` configure HTTP proxying through the `request` package only when a proxy value exists, while `src/listenMqtt.js` attaches `HttpsProxyAgent` only when `globalOptions.proxy` is defined. This leaves a direct-transport path when the proxy is absent, and neither path is wired to the bot’s root proxy-usage instrumentation. The same inventory found legacy API markers for `setTitle`, `changeNickname`, `changeGroupImage`, `addUserToGroup`, and `removeUserFromGroup`; those names are useful mapping evidence, not proof of behavior or parity.
 
 ## Public package-history references
 
