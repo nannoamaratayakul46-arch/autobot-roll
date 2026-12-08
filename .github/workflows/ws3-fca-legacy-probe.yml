@@ -28,7 +28,11 @@ jobs:
           mkdir -p "$probe_dir"
           npm pack --ignore-scripts --pack-destination "$probe_dir" ws3-fca@2.0.1
           tar -xzf "$probe_dir/ws3-fca-2.0.1.tgz" -C "$probe_dir"
-      - name: Inspect package source without executing login or network code
+      - name: Apply fail-closed proxy patch to isolated legacy package
+        env:
+          LEGACY_FCA_PROBE_DIR: ${{ github.workspace }}/tools/ws3-fca-legacy-probe/.install/package
+        run: node tools/ws3-fca-legacy-probe/patch.js
+      - name: Inspect patched package source without executing login or network code
         env:
           LEGACY_FCA_PROBE_DIR: ${{ github.workspace }}/tools/ws3-fca-legacy-probe/.install/package
         run: node tools/ws3-fca-legacy-probe/probe.js
