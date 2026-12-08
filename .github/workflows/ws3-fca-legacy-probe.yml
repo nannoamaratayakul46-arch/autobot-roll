@@ -37,11 +37,10 @@ jobs:
         run: |
           set -euo pipefail
           probe_dir="$GITHUB_WORKSPACE/tools/ws3-fca-legacy-probe/.install"
-          npm install --ignore-scripts --no-audit --no-fund --prefix "$probe_dir/runtime" "$probe_dir/package" chalk@4
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$probe_dir/package"
       - name: Verify patched package login with a stubbed HTTP boundary
         env:
-          LEGACY_FCA_RUNTIME_MODULES: ${{ github.workspace }}/tools/ws3-fca-legacy-probe/.install/runtime/node_modules
-          NODE_PATH: ${{ github.workspace }}/tools/ws3-fca-legacy-probe/.install/runtime/node_modules
+          LEGACY_FCA_PACKAGE_DIR: ${{ github.workspace }}/tools/ws3-fca-legacy-probe/.install/package
         run: node tools/ws3-fca-legacy-probe/package-login-smoke.js
       - name: Verify legacy login input and explicit proxy mode with stubs
         env:
