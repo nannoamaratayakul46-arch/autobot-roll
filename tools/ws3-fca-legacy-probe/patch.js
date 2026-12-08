@@ -48,6 +48,10 @@ if (!indexSource.includes(marker)) {
   ].join("\n");
   const guardedLoginOptions = loginOptions + "\n" + [
     "  // " + marker,
+    "  if (cookie && typeof cookie === \"object\" && !Array.isArray(cookie)) {",
+    "    if (!Array.isArray(cookie.appState)) throw new TypeError(\"Legacy Messenger login requires an appState array.\");",
+    "    cookie = cookie.appState;",
+    "  }",
     "  options = options || {};",
     "  if (process.env.ECLIPSE_MESSENGER_PROXY_MODE === \"direct\") {",
     "    // Direct egress is permitted only through the explicit dashboard mode.",
