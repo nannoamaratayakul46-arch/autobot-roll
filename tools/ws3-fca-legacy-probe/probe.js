@@ -21,7 +21,7 @@ function walk(directory, files = []) {
     if (entry.name === "node_modules" || entry.name === ".git") continue;
     const fullPath = path.join(directory, entry.name);
     if (entry.isDirectory()) walk(fullPath, files);
-    else if (/\.(?:cjs|js|mjs)$/i.test(entry.name)) files.push(fullPath);
+    else if (/\.(?:cjs|js)$/i.test(entry.name)) files.push(fullPath);
   }
   return files;
 }
