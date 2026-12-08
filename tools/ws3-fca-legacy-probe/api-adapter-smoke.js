@@ -64,7 +64,7 @@ async function main() {
   ]);
 
   await assert.rejects(api.gcmember("invalid", ["101"], "group-1"), /add or remove/);
-  await assert.rejects(api.gcrule("invalid", "101", "group-1"), /admin or unadmin/);
+  assert.throws(() => api.gcrule("invalid", "101", "group-1"), /admin or unadmin/);
 
   console.log(JSON.stringify({
     result: "passed",
