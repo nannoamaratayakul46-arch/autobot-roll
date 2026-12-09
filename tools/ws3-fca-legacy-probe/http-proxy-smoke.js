@@ -56,9 +56,12 @@ async function main() {
   });
   const targetPort = await listen(target);
 
+  const proxySockets = new Set();
   const proxy = http.createServer();
   proxy.on("connect", (req, client, head) => {
     proxyConnects++;
+    proxySockets.add(client);
+    client.once("close", () => proxySockets.delete(client));
     const separator = req.url.lastIndexOf(":");
     const host = req.url.slice(0, separator);
     const port = Number(req.url.slice(separator + 1));
@@ -123,6 +126,9 @@ async function main() {
       packageUtilsExercised: true
     }, null, 2));
   } finally {
+    for (const socket of proxySockets) socket.destroy();
+    proxy.closeAllConnections?.();
+    target.closeAllConnections?.();
     await close(proxy);
     await close(target);
   }
