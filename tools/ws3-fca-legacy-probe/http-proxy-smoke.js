@@ -10,7 +10,8 @@ const packageRoot = path.resolve(
   path.join(__dirname, ".install", "package")
 );
 const utils = require(path.join(packageRoot, "utils.js"));
-const requestLibrary = require(path.join(packageRoot, "node_modules", "request"));\nconst cookieJar = requestLibrary.jar();
+const requestLibrary = require(path.join(packageRoot, "node_modules", "request"));
+const cookieJar = requestLibrary.jar();
 const usage = require(path.resolve(process.cwd(), "messengerProxyUsage.js"));
 
 async function listen(server) {
@@ -28,8 +29,18 @@ async function close(server) {
 async function withTimeout(promise, label) {
   let timer;
   try {
-    return await Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(label + " timed out; proxy/target counters are being collected.")), 12000); })]);
-  } finally { clearTimeout(timer); }
+    return await Promise.race([
+      promise,
+      new Promise((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(label + " timed out.")),
+          12000
+        );
+      })
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function main() {
@@ -39,7 +50,7 @@ async function main() {
 
   const db = {
     async query(sql) {
-      if (/^\\s*SELECT/i.test(sql)) return { rows: [] };
+      if (/^\s*SELECT/i.test(sql)) return { rows: [] };
       return { rows: [] };
     }
   };
@@ -67,7 +78,7 @@ async function main() {
     const host = req.url.slice(0, separator);
     const port = Number(req.url.slice(separator + 1));
     const upstream = net.connect(port, host, () => {
-      client.write("HTTP/1.1 200 Connection Established\\r\\n\\r\\n");
+      client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
       if (head.length) upstream.write(head);
       client.pipe(upstream);
       upstream.pipe(client);
@@ -82,21 +93,36 @@ async function main() {
   try {
     utils.setProxy(proxyUrl);
 
-    console.log("[legacy-http-proxy-smoke] Testing utils.get; proxy=" + proxyUrl);
-    const getResponse = await withTimeout(utils.get(targetUrl, cookieJar, { source: "get" }, {}, {}), "utils.get");
+    console.log("[legacy-http-proxy-smoke] Testing utils.get");
+    const getResponse = await withTimeout(
+      utils.get(targetUrl, cookieJar, { source: "get" }, {}, {}),
+      "utils.get"
+    );
+
     console.log("[legacy-http-proxy-smoke] Testing utils.post");
-    const postResponse = await withTimeout(utils.post(targetUrl, cookieJar, { source: "post" }, {}, {}), "utils.post");
+    const postResponse = await withTimeout(
+      utils.post(targetUrl, cookieJar, { source: "post" }, {}, {}),
+      "utils.post"
+    );
+
     console.log("[legacy-http-proxy-smoke] Testing utils.postFormData");
-    const uploadResponse = await withTimeout(utils.postFormData(
-      targetUrl,
-      undefined,
-      { file: { value: Buffer.from("legacy-upload-smoke"), options: { filename: "probe.txt" } } },
-      {},
-      {},
-      {}
-    ), "utils.postFormData");
+    const uploadResponse = await withTimeout(
+      utils.postFormData(
+        targetUrl,
+        cookieJar,
+        { file: { value: Buffer.from("legacy-upload-smoke"), options: { filename: "probe.txt" } } },
+        {},
+        {},
+        {}
+      ),
+      "utils.postFormData"
+    );
+
     console.log("[legacy-http-proxy-smoke] Testing utils.cleanGet");
-    const cleanGetResponse = await withTimeout(utils.cleanGet(targetUrl), "utils.cleanGet");
+    const cleanGetResponse = await withTimeout(
+      utils.cleanGet(targetUrl),
+      "utils.cleanGet"
+    );
 
     for (const [name, response] of [
       ["GET", getResponse],
@@ -127,6 +153,7 @@ async function main() {
       packageUtilsExercised: true
     }, null, 2));
   } finally {
+    console.log("[legacy-http-proxy-smoke] proxyConnects=" + proxyConnects + " targetRequests=" + targetRequests);
     for (const socket of proxySockets) socket.destroy();
     proxy.closeAllConnections?.();
     target.closeAllConnections?.();
