@@ -230,7 +230,7 @@ if (!mqttSource.includes(marker)) {
     "    if (!eclipseProxyUsage.isAllowed()) {",
     "      throw new Error(\"Messenger proxy usage meter is unavailable or blocked; refusing MQTT transport.\");",
     "    }",
-    "    const agent = new HttpsProxyAgent(ctx.globalOptions.proxy);",
+    "    const agent = new HttpsProxyAgent(ctx.globalOptions.proxy, { keepAlive: true });",
     "    if (typeof agent.addRequest !== \"function\") throw new Error(\"Messenger MQTT proxy agent does not expose addRequest().\");",
     "    const originalAddRequest = agent.addRequest;",
     "    agent.addRequest = function eclipseTrackLegacyMqttSocket(req, requestOptions) {",
