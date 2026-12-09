@@ -1,15 +1,15 @@
 "use strict";
 
+const assert = require("node:assert/strict");
 const http = require("node:http");
 const net = require("node:net");
 const path = require("node:path");
 
-const runtimeModules = path.resolve(
-  process.env.LEGACY_FCA_RUNTIME_MODULES ||
-  path.join(__dirname, ".install", "runtime", "node_modules")
+const packageRoot = path.resolve(
+  process.env.LEGACY_FCA_PACKAGE_DIR ||
+  path.join(__dirname, ".install", "package")
 );
-const request = require(path.join(runtimeModules, "request"));
-const { HttpsProxyAgent } = require(path.join(runtimeModules, "https-proxy-agent"));
+const utils = require(path.join(packageRoot, "utils.js"));
 const usage = require(path.resolve(process.cwd(), "messengerProxyUsage.js"));
 
 async function listen(server) {
@@ -25,9 +25,13 @@ async function close(server) {
 }
 
 async function main() {
+  for (const method of ["setProxy", "get", "post", "postFormData", "cleanGet"]) {
+    assert.equal(typeof utils[method], "function", "legacy utils must export " + method);
+  }
+
   const db = {
     async query(sql) {
-      if (/^\s*SELECT/i.test(sql)) return { rows: [] };
+      if (/^\\s*SELECT/i.test(sql)) return { rows: [] };
       return { rows: [] };
     }
   };
@@ -37,17 +41,22 @@ async function main() {
   let targetRequests = 0;
   const target = http.createServer((req, res) => {
     targetRequests++;
-    res.writeHead(200, { "content-length": "2", "connection": "keep-alive" });
-    setTimeout(() => res.end("ok"), 300);
+    req.resume();
+    req.on("end", () => {
+      res.writeHead(200, { "content-type": "text/plain", "connection": "close" });
+      res.end("ok");
+    });
   });
   const targetPort = await listen(target);
 
   const proxy = http.createServer();
   proxy.on("connect", (req, client, head) => {
     proxyConnects++;
-    const [host, portText] = req.url.split(":");
-    const upstream = net.connect(Number(portText), host, () => {
-      client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+    const separator = req.url.lastIndexOf(":");
+    const host = req.url.slice(0, separator);
+    const port = Number(req.url.slice(separator + 1));
+    const upstream = net.connect(port, host, () => {
+      client.write("HTTP/1.1 200 Connection Established\\r\\n\\r\\n");
       if (head.length) upstream.write(head);
       client.pipe(upstream);
       upstream.pipe(client);
@@ -59,69 +68,50 @@ async function main() {
 
   const proxyUrl = "http://127.0.0.1:" + proxyPort;
   const targetUrl = "http://127.0.0.1:" + targetPort + "/probe";
-  const agent = new HttpsProxyAgent(proxyUrl, { keepAlive: true });
-  let socketEvents = 0;
-  let trackedSocket = null;
-  let callbackCalls = 0;
-  const originalCallback = agent.callback;
-  if (typeof originalCallback === "function") {
-    agent.callback = function smokeCallback(...args) {
-      callbackCalls++;
-      return originalCallback.apply(this, args);
-    };
-  }
-  const originalAddRequest = agent.addRequest;
-  agent.addRequest = function trackSmokeSocket(req, options) {
-    addRequestCalls++;
-    req.once("socket", socket => { socketEvents++; trackedSocket = socket; usage.trackSocket(socket); });
-    return originalAddRequest.call(this, req, options);
-  };
-  let addRequestCalls = 0;
-  usage.instrumentAgent(agent);
-  const client = request.defaults({ agent, proxy: false });
-
   try {
-    const responsePromise = new Promise((resolve, reject) => {
-      client.get(targetUrl, { timeout: 5000, headers: { connection: "keep-alive" } }, (error, res, body) => {
-        if (error) return reject(error);
-        resolve({ statusCode: res.statusCode, body });
-      });
-    });
-    await new Promise(resolve => setTimeout(resolve, 100));
-    const socketBeforeSample = trackedSocket && {
-      destroyed: trackedSocket.destroyed,
-      bytesRead: trackedSocket.bytesRead,
-      bytesWritten: trackedSocket.bytesWritten,
-      constructor: trackedSocket.constructor?.name
-    };
-    usage.sampleSockets();
-    const response = await responsePromise;
+    utils.setProxy(proxyUrl);
+
+    const getResponse = await utils.get(targetUrl, undefined, { source: "get" }, {}, {});
+    const postResponse = await utils.post(targetUrl, undefined, { source: "post" }, {}, {});
+    const uploadResponse = await utils.postFormData(
+      targetUrl,
+      undefined,
+      { file: { value: Buffer.from("legacy-upload-smoke"), options: { filename: "probe.txt" } } },
+      {},
+      {},
+      {}
+    );
+    const cleanGetResponse = await utils.cleanGet(targetUrl);
+
+    for (const [name, response] of [
+      ["GET", getResponse],
+      ["POST", postResponse],
+      ["multipart upload", uploadResponse],
+      ["clean GET", cleanGetResponse]
+    ]) {
+      assert.equal(response.statusCode, 200, name + " must return HTTP 200");
+      assert.equal(response.body, "ok", name + " must return the target response");
+    }
+
     usage.sampleSockets();
     const status = usage.getStatus();
-
-    if (response.statusCode !== 200 || response.body !== "ok") {
-      throw new Error("HTTP proxy smoke test returned an unexpected response.");
-    }
-    if (proxyConnects !== 1 || targetRequests !== 1) {
-      throw new Error("HTTP request did not traverse exactly one local CONNECT proxy.");
-    }
-    if (status.used_bytes <= 0) {
-      throw new Error("Instrumented proxy socket did not contribute bytes to messengerProxyUsage. " +
-        JSON.stringify({ proxyConnects, targetRequests, socketEvents, callbackCalls, addRequestCalls, socketBeforeSample, socketAfterSample: trackedSocket && { destroyed: trackedSocket.destroyed, bytesRead: trackedSocket.bytesRead, bytesWritten: trackedSocket.bytesWritten }, status }));
-    }
+    assert.equal(targetRequests, 4, "all four legacy HTTP helper calls must reach the local target");
+    assert.equal(proxyConnects, 4, "all four legacy HTTP helper calls must traverse CONNECT proxy");
+    assert.ok(status.used_bytes > 0, "actual legacy utils sockets must be counted by messengerProxyUsage");
 
     await usage.flushUsage();
     console.log(JSON.stringify({
       result: "passed",
-      requestLibrary: require(path.join(runtimeModules, "request/package.json")).version,
-      proxyAgent: require(path.join(runtimeModules, "https-proxy-agent/package.json")).version,
+      package: require(path.join(packageRoot, "package.json")).name,
+      version: require(path.join(packageRoot, "package.json")).version,
+      exercisedLegacyHelpers: ["get", "post", "postFormData", "cleanGet"],
       proxyConnects,
       targetRequests,
       accountedBytes: status.used_bytes,
-      directFallbackUsed: false
+      directFallbackUsed: false,
+      packageUtilsExercised: true
     }, null, 2));
   } finally {
-    agent.destroy();
     await close(proxy);
     await close(target);
   }
