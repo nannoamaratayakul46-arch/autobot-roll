@@ -24,7 +24,7 @@ async function close(server) {
   await new Promise(resolve => server.close(() => resolve()));
 }
 
-async function main() {
+async function withTimeout(promise, label) {\n  let timer;\n  try {\n    return await Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(label + " timed out; proxy/target counters are being collected.")), 12000); })]);\n  } finally { clearTimeout(timer); }\n}\n\nasync function main() {
   for (const method of ["setProxy", "get", "post", "postFormData", "cleanGet"]) {
     assert.equal(typeof utils[method], "function", "legacy utils must export " + method);
   }
