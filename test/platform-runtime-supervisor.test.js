@@ -88,7 +88,7 @@ test("saved enabled platforms restore while missing/disabled platforms remain of
   assert.equal((await supervisor.getStatus("discord")).state, RUNTIME_STATES.RUNNING);
 });
 
-test("health checks can report an unhealthy running adapter", async () => {
+test("health checks expose an unhealthy running adapter as DISCONNECTED", async () => {
   const supervisor = createPlatformRuntimeSupervisor({
     store: makeStore(),
     adapters: { discord: { async start() { return { async health() { return false; } }; }, async stop() {} } },
@@ -96,7 +96,7 @@ test("health checks can report an unhealthy running adapter", async () => {
   });
   await supervisor.enable("discord");
   const status = await supervisor.getStatus("discord");
-  assert.equal(status.state, RUNTIME_STATES.RUNNING);
+  assert.equal(status.state, RUNTIME_STATES.DISCONNECTED);
   assert.equal(status.healthy, false);
 });
 
