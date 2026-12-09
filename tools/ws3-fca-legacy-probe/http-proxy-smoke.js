@@ -24,7 +24,14 @@ async function close(server) {
   await new Promise(resolve => server.close(() => resolve()));
 }
 
-async function withTimeout(promise, label) {\n  let timer;\n  try {\n    return await Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(label + " timed out; proxy/target counters are being collected.")), 12000); })]);\n  } finally { clearTimeout(timer); }\n}\n\nasync function main() {
+async function withTimeout(promise, label) {
+  let timer;
+  try {
+    return await Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(label + " timed out; proxy/target counters are being collected.")), 12000); })]);
+  } finally { clearTimeout(timer); }
+}
+
+async function main() {
   for (const method of ["setProxy", "get", "post", "postFormData", "cleanGet"]) {
     assert.equal(typeof utils[method], "function", "legacy utils must export " + method);
   }
@@ -71,17 +78,21 @@ async function withTimeout(promise, label) {\n  let timer;\n  try {\n    return 
   try {
     utils.setProxy(proxyUrl);
 
-    const getResponse = await utils.get(targetUrl, undefined, { source: "get" }, {}, {});
-    const postResponse = await utils.post(targetUrl, undefined, { source: "post" }, {}, {});
-    const uploadResponse = await utils.postFormData(
+    console.log("[legacy-http-proxy-smoke] Testing utils.get");
+    const getResponse = await withTimeout(utils.get(targetUrl, undefined, { source: "get" }, {}, {}), "utils.get");
+    console.log("[legacy-http-proxy-smoke] Testing utils.post");
+    const postResponse = await withTimeout(utils.post(targetUrl, undefined, { source: "post" }, {}, {}), "utils.post");
+    console.log("[legacy-http-proxy-smoke] Testing utils.postFormData");
+    const uploadResponse = await withTimeout(utils.postFormData(
       targetUrl,
       undefined,
       { file: { value: Buffer.from("legacy-upload-smoke"), options: { filename: "probe.txt" } } },
       {},
       {},
       {}
-    );
-    const cleanGetResponse = await utils.cleanGet(targetUrl);
+    ), "utils.postFormData");
+    console.log("[legacy-http-proxy-smoke] Testing utils.cleanGet");
+    const cleanGetResponse = await withTimeout(utils.cleanGet(targetUrl), "utils.cleanGet");
 
     for (const [name, response] of [
       ["GET", getResponse],
