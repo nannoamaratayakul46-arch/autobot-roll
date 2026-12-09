@@ -13,6 +13,14 @@ const runtimeModules = path.resolve(
 const websocket = require(path.join(runtimeModules, "websocket-stream"));
 const WebSocket = require(path.join(runtimeModules, "ws"));
 const { HttpsProxyAgent } = require(path.join(runtimeModules, "https-proxy-agent"));
+const packageRoot = path.resolve(
+  process.env.LEGACY_FCA_PACKAGE_DIR ||
+  path.join(__dirname, ".install", "package")
+);
+const legacyListenMqtt = require(path.join(packageRoot, "src", "listenMqtt.js"));
+if (typeof legacyListenMqtt !== "function") {
+  throw new Error("Patched ws3-fca@2.0.1 listenMqtt export is unavailable.");
+}
 const usage = require(path.resolve(process.cwd(), "messengerProxyUsage.js"));
 
 async function listen(server) {
