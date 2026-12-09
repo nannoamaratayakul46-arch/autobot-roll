@@ -183,7 +183,7 @@ if (!utilsSource.includes(marker)) {
     "  if (!eclipseProxyUsage.isAllowed()) {",
     "    throw new Error(\"Messenger proxy usage meter is unavailable or blocked; refusing HTTP transport.\");",
     "  }",
-    "  const { HttpsProxyAgent } = require(require.resolve(\"https-proxy-agent\", { paths: [process.cwd()] }));",
+    "  const proxyModulePaths = [process.env.LEGACY_FCA_RUNTIME_MODULES, process.cwd()].filter(Boolean);\n    const { HttpsProxyAgent } = require(require.resolve(\"https-proxy-agent\", { paths: proxyModulePaths }));",
     "  const agent = new HttpsProxyAgent(proxy);",
     "  if (typeof agent.addRequest !== \"function\") throw new Error(\"Messenger HTTP proxy agent does not expose addRequest().\");",
     "  const originalAddRequest = agent.addRequest;",
