@@ -130,3 +130,18 @@ The isolated workflow now passes these checks:
 - [npm release comparison: ws3-fca 2.0.1 to 3.1.0](https://my.diffend.io/npm/ws3-fca/2.0.1/3.1.0)
 
 These release comparisons are useful historical context, but the direct 2.0.1 tarball probe found proxy hooks already present in that package. Treat source-level coverage—not release-note wording—as authoritative for the next compatibility decision.
+
+
+## Expanded package-level transport verification (2026-12-09)
+
+The isolated probe now goes beyond testing the proxy libraries independently:
+
+- The patched, installed 2.0.1 package's own `utils.get`, `utils.post`, `utils.postFormData`, and `utils.cleanGet` helpers were exercised against a local target through the configured CONNECT proxy. All four requests reached the target through four proxy tunnels, and the shared meter accounted for 218 bytes.
+- The patched package's actual `src/listenMqtt.js` module was loaded in the isolated runtime. The package's `websocket-stream` transport then completed a local ping/pong over one CONNECT tunnel, with 388 bytes accounted.
+- The complete isolated 2.0.1 probe workflow passed on head commit `108b3a6dbee39d48991272823b9efd1f5dfe9028`. Repository compatibility, backend syntax, 3.5.2 migration validation, and Discord runtime checks also passed on that commit.
+
+These checks close the earlier gap where HTTP and WebSocket proxy libraries were tested without the package's own HTTP helper functions. They still do not exercise a real Facebook login, an authenticated Messenger session, the actual `listenMqtt` reconnect/stop lifecycle, recipient-side delivery, or an end-to-end attachment upload through Facebook's API. `postFormData` is tested as the package's multipart transport helper; the full `uploadAttachment` API flow is not yet certified.
+
+## Current enablement decision (2026-12-09)
+
+**Still not production-ready and not selectable.** The production dependency remains `ws3-fca@3.5.2`; no runtime selector, dashboard control, production postinstall patch, merge, or Render deployment has been made. Before 2.0.1 can be offered as an engine, the remaining authenticated-session, listener lifecycle, command/API surface, delivery, and controlled performance tests must pass. A loopback proxy test is not evidence that Facebook accepts the session or that recipients receive messages.
