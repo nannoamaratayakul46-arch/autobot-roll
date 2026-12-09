@@ -9,7 +9,8 @@ const packageRoot = path.resolve(
   process.env.LEGACY_FCA_PACKAGE_DIR ||
   path.join(__dirname, ".install", "package")
 );
-const utils = require(path.join(packageRoot, "utils.js"));\nconst requestLibrary = require(path.join(packageRoot, "node_modules", "request"));\nconst cookieJar = requestLibrary.jar();
+const utils = require(path.join(packageRoot, "utils.js"));
+const requestLibrary = require(path.join(packageRoot, "node_modules", "request"));\nconst cookieJar = requestLibrary.jar();
 const usage = require(path.resolve(process.cwd(), "messengerProxyUsage.js"));
 
 async function listen(server) {
