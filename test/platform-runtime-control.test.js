@@ -51,7 +51,7 @@ test("Messenger and Discord runtime toggles remain independent in both direction
     adapterOptions: {
       spawn() {
         setImmediate(() => child.stdout.emit("data", Buffer.from(
-          EVENT_PREFIX + JSON.stringify({ type: "ready" }) + "\n"
+          EVENT_PREFIX + JSON.stringify({ type: "ready", metrics: { gateway_connected: true, connection_state: "CONNECTED" } }) + "\n"
         )));
         return child;
       },
