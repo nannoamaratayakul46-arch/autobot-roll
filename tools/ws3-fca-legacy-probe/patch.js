@@ -209,7 +209,8 @@ if (!mqttSource.includes(marker)) {
   mqttSource = replaceExactly(
     mqttSource,
     "var HttpsProxyAgent = require('https-proxy-agent');",
-    "const proxyModulePaths = [process.env.LEGACY_FCA_RUNTIME_MODULES, process.cwd()].filter(Boolean);\n" +\n      "const { HttpsProxyAgent } = require(require.resolve(\"https-proxy-agent\", { paths: proxyModulePaths }));\n" +
+    "const proxyModulePaths = [process.env.LEGACY_FCA_RUNTIME_MODULES, process.cwd()].filter(Boolean);\\n" +
+      "const { HttpsProxyAgent } = require(require.resolve(\"https-proxy-agent\", { paths: proxyModulePaths }));\\n" +
       "const eclipseProxyUsage = require(require(\"node:path\").join(process.cwd(), \"messengerProxyUsage.js\"));",
     "MQTT proxy-agent import"
   );
