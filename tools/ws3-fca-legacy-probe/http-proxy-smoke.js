@@ -9,7 +9,7 @@ const packageRoot = path.resolve(
   process.env.LEGACY_FCA_PACKAGE_DIR ||
   path.join(__dirname, ".install", "package")
 );
-const utils = require(path.join(packageRoot, "utils.js"));
+const utils = require(path.join(packageRoot, "utils.js"));\nconst requestLibrary = require(path.join(packageRoot, "node_modules", "request"));\nconst cookieJar = requestLibrary.jar();
 const usage = require(path.resolve(process.cwd(), "messengerProxyUsage.js"));
 
 async function listen(server) {
@@ -81,10 +81,10 @@ async function main() {
   try {
     utils.setProxy(proxyUrl);
 
-    console.log("[legacy-http-proxy-smoke] Testing utils.get");
-    const getResponse = await withTimeout(utils.get(targetUrl, undefined, { source: "get" }, {}, {}), "utils.get");
+    console.log("[legacy-http-proxy-smoke] Testing utils.get; proxy=" + proxyUrl);
+    const getResponse = await withTimeout(utils.get(targetUrl, cookieJar, { source: "get" }, {}, {}), "utils.get");
     console.log("[legacy-http-proxy-smoke] Testing utils.post");
-    const postResponse = await withTimeout(utils.post(targetUrl, undefined, { source: "post" }, {}, {}), "utils.post");
+    const postResponse = await withTimeout(utils.post(targetUrl, cookieJar, { source: "post" }, {}, {}), "utils.post");
     console.log("[legacy-http-proxy-smoke] Testing utils.postFormData");
     const uploadResponse = await withTimeout(utils.postFormData(
       targetUrl,
