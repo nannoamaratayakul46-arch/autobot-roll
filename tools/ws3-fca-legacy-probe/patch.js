@@ -185,7 +185,7 @@ if (!utilsSource.includes(marker)) {
     "  }",
     "  const proxyModulePaths = [process.env.LEGACY_FCA_RUNTIME_MODULES, process.cwd()].filter(Boolean);",
     "  const { HttpsProxyAgent } = require(require.resolve(\"https-proxy-agent\", { paths: proxyModulePaths }));",
-    "  const agent = new HttpsProxyAgent(proxy);",
+    "  const agent = new HttpsProxyAgent(proxy, { keepAlive: true });",
     "  if (typeof agent.addRequest !== \"function\") throw new Error(\"Messenger HTTP proxy agent does not expose addRequest().\");",
     "  const originalAddRequest = agent.addRequest;",
     "  agent.addRequest = function eclipseTrackLegacyHttpSocket(req, options) {",
